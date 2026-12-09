@@ -1,13 +1,13 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {MockAudioContext} from '../lib/audioMock.js';
-import {Output} from '../../static/app/output.js';
-import {Voice} from '../../static/app/voice.js';
+import {MockAudioContext} from './audioMock.js';
+import {Output} from '../static/app/output.js';
+import {Voice} from '../static/app/voice.js';
 import {strict as assert} from 'node:assert';
 import {mockWindow} from './windowMock.js';
 import test from 'node:test';
-import {voiceWorker} from '../../static/app/voiceWorker.js';
+import {voiceWorker} from '../static/app/voiceWorker.js';
 
 
 // Wait for the promises and the timeouts that are settled to be handled

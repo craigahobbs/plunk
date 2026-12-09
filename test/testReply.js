@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {repairs, replyBalance, replyError, replyParse} from '../../static/app/reply.js';
+import {repairs, replyBalance, replyError, replyParse} from '../static/app/reply.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

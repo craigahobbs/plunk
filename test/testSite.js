@@ -1,8 +1,8 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {fileName, gzipBytes, siteFiles, siteTarball, siteURL, tarFiles} from '../../static/app/site.js';
-import {songTypes, typeJSON} from '../../lib/model.js';
+import {fileName, gzipBytes, siteFiles, siteTarball, siteURL, tarFiles} from '../static/app/site.js';
+import {songTypes, typeJSON} from 'picosong/lib/model.js';
 import {strict as assert} from 'node:assert';
 import {gunzipSync} from 'node:zlib';
 import test from 'node:test';

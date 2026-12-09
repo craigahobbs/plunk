@@ -2,10 +2,10 @@
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
 import {JSDOM, VirtualConsole} from 'jsdom/lib/api.js';
-import {MockAudioContext, MockOfflineAudioContext} from '../lib/audioMock.js';
-import {Plunk, originalsFiles} from '../../static/app/app.js';
+import {MockAudioContext, MockOfflineAudioContext} from './audioMock.js';
+import {Plunk, originalsFiles} from '../static/app/app.js';
 import {stylesData, testAlbum} from './util.js';
-import {albumMarkdownString} from '../../lib/songMarkdownString.js';
+import {albumMarkdownString} from 'picosong/lib/songMarkdownString.js';
 import {mockWindow} from './windowMock.js';
 
 

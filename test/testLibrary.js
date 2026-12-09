@@ -1,8 +1,8 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Library, albumsCheck, storageAlbums, storageCheck} from '../../static/app/library.js';
-import {songTypes, typeJSON} from '../../lib/model.js';
+import {Library, albumsCheck, storageAlbums, storageCheck} from '../static/app/library.js';
+import {songTypes, typeJSON} from 'picosong/lib/model.js';
 import {testAlbum, testSong, testStorage} from './util.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';

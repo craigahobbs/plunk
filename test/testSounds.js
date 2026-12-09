@@ -1,14 +1,14 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Sounds, soundsElements, soundsInstrument, soundsNotes, soundsTests, storageInstrument} from '../../static/app/sounds.js';
+import {Sounds, soundsElements, soundsInstrument, soundsNotes, soundsTests, storageInstrument} from '../static/app/sounds.js';
 import {elementsText, findElements} from './util.js';
-import {instruments, instrumentsByName} from '../../lib/music.js';
-import {MockAudioContext} from '../lib/audioMock.js';
-import {Output} from '../../static/app/output.js';
+import {instruments, instrumentsByName} from 'picosong/lib/music.js';
+import {MockAudioContext} from './audioMock.js';
+import {Output} from '../static/app/output.js';
 import {strict as assert} from 'node:assert';
 import {mockWindow} from './windowMock.js';
-import {synthTail} from '../../lib/synth.js';
+import {synthTail} from 'picosong/lib/synth.js';
 import test from 'node:test';
 
 

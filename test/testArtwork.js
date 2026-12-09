@@ -1,11 +1,11 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {albumArtwork, artworkElements, artworkImage, artworkSVG, colorCSS, songArtwork} from '../../static/app/artwork.js';
+import {albumArtwork, artworkElements, artworkImage, artworkSVG, colorCSS, songArtwork} from '../static/app/artwork.js';
 import {testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
-import {validateArtwork} from '../../lib/model.js';
+import {validateArtwork} from 'picosong/lib/model.js';
 
 
 test('albumArtwork', () => {

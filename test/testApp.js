@@ -1,17 +1,17 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Plunk, originalsFiles} from '../../static/app/app.js';
-import {albumMarkdownString, songMarkdownString} from '../../lib/songMarkdownString.js';
+import {Plunk, originalsFiles} from '../static/app/app.js';
+import {albumMarkdownString, songMarkdownString} from 'picosong/lib/songMarkdownString.js';
 import {clickText, mockApp, selectText, setHash, settled} from './appMock.js';
 import {readFileSync, readdirSync} from 'node:fs';
 import {stylesData, testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
-import {fileName} from '../../static/app/site.js';
+import {fileName} from '../static/app/site.js';
 import {gunzipSync} from 'node:zlib';
-import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
-import {skill} from '../../lib/skill.js';
-import {songPlayability} from '../../lib/playability.js';
+import {parseSongMarkdown} from 'picosong/lib/songMarkdownParser.js';
+import {skill} from 'picosong/lib/skill.js';
+import {songPlayability} from 'picosong/lib/playability.js';
 import test from 'node:test';
 
 
@@ -36,7 +36,7 @@ test('Plunk, the library', async () => {
 
     // The instruments' data is loaded in the background
     assert.deepEqual(await app.loading, [{'status': 'fulfilled', 'value': undefined}]);
-    assert.equal(app.appURL, new URL('../../static/', import.meta.url).href);
+    assert.equal(app.appURL, new URL('../static/', import.meta.url).href);
     assert.equal(document.title, 'Plunk');
     assert.equal(selectText(document, '.title'), 'Plunk3 songs on 2 albums');
     assert.deepEqual(selectTexts(document, '#plunk-header .tab'), ['Library', 'Playing', 'Create', 'Sound check', 'Song format']);
@@ -144,7 +144,7 @@ test('Plunk, the Plunk Originals', async () => {
 
 test('Plunk Originals, the files', () => {
     // Each original's file is listed, and is a valid album's Song Markdown text, as Plunk writes it
-    const directory = new URL('../../static/data/originals/', import.meta.url);
+    const directory = new URL('../static/data/originals/', import.meta.url);
     assert.deepEqual(readdirSync(directory).toSorted(), originalsFiles.toSorted());
     for (const file of originalsFiles) {
         const text = readFileSync(new URL(file, directory), 'utf-8');
@@ -994,7 +994,7 @@ test('Plunk, paste and load', async () => {
 test('The application\'s and the library\'s files, no text that looks like an import', () => {
     // "make app" rewrites a package import (any " from '<package>") as a relative import - so text that isn't an
     // import mustn't look like one
-    for (const directory of ['../../static/', '../../lib/']) {
+    for (const directory of ['../static/', '../node_modules/picosong/lib/']) {
         const directoryURL = new URL(directory, import.meta.url);
         for (const file of readdirSync(directoryURL, {'recursive': true}).filter((name) => name.endsWith('.js'))) {
             const lines = readFileSync(new URL(file, directoryURL), 'utf-8').split('\n').filter((line) => line.includes(" from '"));

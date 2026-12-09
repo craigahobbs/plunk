@@ -3,12 +3,12 @@
 
 import {
     artworkMarkdownFormat, docsElements, docsExample, docsInstruments, docsMarkdown, docsURL, songMarkdownFormat
-} from '../../static/app/docs.js';
+} from '../static/app/docs.js';
 import {elementsText, findElements} from './util.js';
-import {songTypes, typeJSON, validateSong} from '../../lib/model.js';
+import {songTypes, typeJSON, validateSong} from 'picosong/lib/model.js';
 import {strict as assert} from 'node:assert';
-import {parseSongMarkdown} from '../../lib/songMarkdownParser.js';
-import {skill} from '../../lib/skill.js';
+import {parseSongMarkdown} from 'picosong/lib/songMarkdownParser.js';
+import {skill} from 'picosong/lib/skill.js';
 import test from 'node:test';
 
 

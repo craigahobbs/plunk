@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Genres} from '../../static/app/genres.js';
+import {Genres} from '../static/app/genres.js';
 import {strict as assert} from 'node:assert';
 import {stylesData} from './util.js';
 import test from 'node:test';

@@ -4,10 +4,10 @@
 import {
     albumElements, albumText, iconElements, libraryElements, listGenre, loadElements, noticeElements, originalElements, originalsElements,
     playerElements, playingElements, siteElements, writtenElements
-} from '../../static/app/views.js';
+} from '../static/app/views.js';
 import {elementsText, findElements, stylesData, testAlbum, testArtwork, testStorage} from './util.js';
-import {Genres} from '../../static/app/genres.js';
-import {Library} from '../../static/app/library.js';
+import {Genres} from '../static/app/genres.js';
+import {Library} from '../static/app/library.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
 

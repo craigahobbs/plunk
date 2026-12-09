@@ -1,8 +1,8 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Output, isAppleMobile} from '../../static/app/output.js';
-import {MockAudioContext} from '../lib/audioMock.js';
+import {Output, isAppleMobile} from '../static/app/output.js';
+import {MockAudioContext} from './audioMock.js';
 import {strict as assert} from 'node:assert';
 import {mockWindow} from './windowMock.js';
 import test from 'node:test';

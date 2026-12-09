@@ -1,15 +1,15 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Player, storagePlayer} from '../../static/app/player.js';
+import {Player, storagePlayer} from '../static/app/player.js';
 import {testAlbum, testStorage} from './util.js';
-import {Library} from '../../static/app/library.js';
-import {MockAudioContext} from '../lib/audioMock.js';
-import {Output} from '../../static/app/output.js';
-import {SongAudio} from '../../lib/play.js';
+import {Library} from '../static/app/library.js';
+import {MockAudioContext} from './audioMock.js';
+import {Output} from '../static/app/output.js';
+import {SongAudio} from 'picosong/lib/play.js';
 import {strict as assert} from 'node:assert';
 import {mockWindow} from './windowMock.js';
-import {renderSeconds} from '../../lib/render.js';
+import {renderSeconds} from 'picosong/lib/render.js';
 import test from 'node:test';
 
 
