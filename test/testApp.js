@@ -1,7 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {Plunk, originalsFiles} from '../static/app/app.js';
+import {Plunk, originalsFiles, songFormatURL} from '../static/app/app.js';
 import {albumMarkdownString, songMarkdownString} from 'picosong/lib/songMarkdownString.js';
 import {clickText, mockApp, selectText, setHash, settled} from './appMock.js';
 import {readFileSync, readdirSync} from 'node:fs';
@@ -196,8 +196,7 @@ test('Plunk, views', async () => {
         assert.deepEqual(selectTexts(document, '.card-title'), ['Album', 'Originals'], hash);
     }
 
-    // The create view, the sound check, and the documentation - a link to one of the documentation's headers shows the
-    // header
+    // The create view, and the sound check
     // The Now Playing view - it's the player, so the player's bar isn't shown with it
     await setHash(window, '#view=playing');
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Playing']);
@@ -214,16 +213,15 @@ test('Plunk, views', async () => {
     await setHash(window, '#view=sounds');
     assert.equal(selectText(document, '.heading'), 'Sound check');
     assert.deepEqual(selectTexts(document, '.tab-selected'), ['Sound check']);
+
+    // The song format's documentation is picosong's - its tab is a link to it, in another tab. The application had it
+    // once: its view's URL shows the library.
+    const formatTab = [...document.querySelectorAll('#plunk-header .tab')].find((element) => element.textContent === 'Song format');
+    assert.equal(formatTab.getAttribute('href'), songFormatURL);
+    assert.equal(formatTab.getAttribute('href'), 'https://craigahobbs.github.io/picosong/song-markdown/');
+    assert.equal(formatTab.getAttribute('target'), '_blank');
     await setHash(window, '#view=docs');
-    assert.equal(selectText(document, '.markdown h1'), 'Song Markdown');
-    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Song format']);
-    assert.deepEqual(window.scrolled, []);
-    const link = [...document.querySelectorAll('.markdown a')].find((element) => element.textContent === 'Voice');
-    assert.equal(link.getAttribute('href'), '#header=struct-voice&view=docs');
-    await setHash(window, link.getAttribute('href'));
-    assert.deepEqual(window.scrolled, ['header=struct-voice&view=docs']);
-    await setHash(window, '#header=unknown&view=docs');
-    assert.deepEqual(window.scrolled, ['header=struct-voice&view=docs']);
+    assert.deepEqual(selectTexts(document, '.tab-selected'), ['Library', 'My Library']);
 });
 
 

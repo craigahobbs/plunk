@@ -36,9 +36,6 @@ struct PlunkParams
     # The ID of the genre family whose albums the library or the originals show (e.g. "jazz" - see app/genres.js)
     optional string(len > 0, len <= 50) genre
 
-    # The ID of the view's header to show (e.g. a model type's, in the documentation)
-    optional string(len > 0, len <= 100) header
-
     # The URL of an album's file to load - an album's share link. It's added to the library (if the library has no
     # album of its URL), and its album's view is shown.
     optional string(len > 0, len <= 1000) url
@@ -61,7 +58,6 @@ enum View
     originals
     create
     sounds
-    docs
 `);
 
 

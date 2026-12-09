@@ -23,7 +23,7 @@ export function settled() {
 
 /**
  * Create a mock application window - a jsdom window with mock audio, workers, media controls, and fetches. It records
- * the URLs that are "fetched", the IDs of the elements that are "scrolled" to, the files that are "downloaded" (each a
+ * the URLs that are "fetched", the files that are "downloaded" (each a
  * link's download name and its URL), and what the mock window records (see mockWindow).
  *
  * @param {Object} [options = {}] - The mock window's options
@@ -89,11 +89,7 @@ function mockAppWindow({
         return Promise.resolve(new Response(isFound ? body : 'Not found', {'status': isFound ? 200 : 404}));
     };
 
-    // The elements that are scrolled to, and the files that are downloaded
-    window.scrolled = [];
-    window.Element.prototype.scrollIntoView = function scrollIntoView() {
-        window.scrolled.push(this.id);
-    };
+    // The files that are downloaded
     window.downloaded = [];
     window.HTMLAnchorElement.prototype.click = function click() {
         window.downloaded.push([this.download, this.href]);

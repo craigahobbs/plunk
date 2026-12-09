@@ -39,7 +39,7 @@ application, MusicJukebox, and rebuilt in JavaScript so that a song plays as the
 
 There is no bundler and no framework - the browser loads the ES modules as they are. The application imports its
 dependencies by package name: `picosong` (`picosong/lib/<module>.js`), `bare-script` (its `lib/include.js` has the
-Schema Markdown, Markdown, and URL functions - the documentation, and the URL parameters), and `picovox` (speech
+Schema Markdown, Markdown, and URL functions - the URL parameters, and an original's Song Markdown), and `picovox` (speech
 synthesis - reading aloud).
 
 `make app` lays out `build/app/` as it's published: `static/`'s files (so the application is `app/`) and the
@@ -71,15 +71,11 @@ The application, `static/app/`:
   There's no genre field but the song's - an album's genres are its songs'.
 - `static/app/reply.js` - a model's reply of JSON: its JSON object (`replyParse`), and the error of one that isn't JSON
 - `static/app/sounds.js` - the sound check: hear one instrument at a time
-- `static/app/docs.js` - the documentation - the "Song format" tab: Song Markdown (`docsMarkdown` - its guide,
-  `songMarkdownFormat` and `artworkMarkdownFormat`, which are the text of the song-writing skill's song file, too - the
-  skill's file is written by hand, and the documentation's test checks that it has them, so a change to either is made
-  to both), the instruments,
-  and the models' generated reference, which the guide's words that are the models' types link to (the skill's guide is
-  the same text, without the links). Its code blocks are Song Markdown, highlighted as Markdown (bare-script's
-  highlighter, whose colors are the stylesheet's `--barescript-color-highlight-*`) - their fences have no language,
-  as the skill's don't, and the view gives them one (`markdownCodeBlocks`). An original's Song Markdown is shown so,
-  too.
+- The song format's documentation isn't the application's - it's picosong's, published with it (Song Markdown's guide,
+  and the song and album models). The header's "Song format" tab is a link to it (`songFormatURL`, in
+  `static/app/app.js`), opened in another tab, so that the music plays on. An original's Song Markdown is shown as a
+  code block, highlighted as Markdown (bare-script's highlighter, whose colors are the stylesheet's
+  `--barescript-color-highlight-*`).
 - `static/app/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element
   models
 - `static/app/params.js` - the URL parameters
@@ -239,4 +235,4 @@ song-writing skill (its `SKILL.md`).
   album without a URL has no share link - its album would have to be in the link.
 - The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old
   writing engine's. Nothing reads it or writes it now - it's in the model so that an album file that has it stays
-  valid, and an album's website, the documentation's reference, and Song Markdown's guide leave it out.
+  valid, and an album's website leaves it out.
