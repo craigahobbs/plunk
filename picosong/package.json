@@ -1,0 +1,49 @@
+{
+    "type": "module",
+    "name": "picosong",
+    "version": "1.0.0",
+    "description": "picosong - songs that play in the browser: a song model, written as a songwriter thinks of it, and its synthesizer",
+    "keywords": [
+        "music",
+        "song",
+        "songwriting",
+        "synthesizer",
+        "web-audio",
+        "llm"
+    ],
+    "homepage": "https://github.com/craigahobbs/picosong#readme",
+    "bugs": "https://github.com/craigahobbs/picosong/issues",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/craigahobbs/picosong.git"
+    },
+    "license": "MIT",
+    "author": {
+        "name": "Craig A. Hobbs",
+        "email": "craigahobbs@gmail.com",
+        "url": "https://github.com/craigahobbs"
+    },
+    "main": "./lib/index.js",
+    "exports": {
+        ".": "./lib/index.js",
+        "./lib/*": "./lib/*"
+    },
+    "files": [
+        "lib/**/*",
+        "SKILL.md",
+        "styles.json"
+    ],
+    "scripts": {
+        "test": "node --test \"test/**/*.js\""
+    },
+    "dependencies": {
+        "bare-script": "~5.3"
+    },
+    "devDependencies": {
+        "@eslint/js": "~10.0",
+        "c8": "~12.0",
+        "eslint": "~10.14",
+        "globals": "~17.14",
+        "jsdoc": "~4.0"
+    }
+}
