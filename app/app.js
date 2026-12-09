@@ -20,7 +20,6 @@ import {Output} from './output.js';
 import {Player} from './player.js';
 import {Voice} from './voice.js';
 import {createElements} from './viewCreate.js';
-import {docsElements} from './docs.js';
 import {instrumentsByName} from '../picosong/lib/music.js';
 import {skill} from '../picosong/lib/skill.js';
 import {songPlayability} from '../picosong/lib/playability.js';
@@ -97,6 +96,10 @@ function jsonTextModel(text) {
 
 // The application's title
 const appTitle = 'Plunk';
+
+
+/** The URL of the song format's documentation - Song Markdown's guide, which is picosong's */
+export const songFormatURL = 'https://craigahobbs.github.io/picosong/song-markdown/';
 
 
 // Create a view's new state - nothing is being confirmed or edited, there's no notice, and the create view creates a
@@ -292,14 +295,6 @@ export class Plunk {
             this.loadShared(this.params.url);
         }
         this.render();
-
-        // The view's header to show, if the URL has one
-        if ('header' in this.params) {
-            const header = this.window.document.getElementById(paramsHref({'view': 'docs', 'header': this.params.header}).slice(1));
-            if (header !== null) {
-                header.scrollIntoView();
-            }
-        }
     }
 
     /**
@@ -360,7 +355,7 @@ export class Plunk {
             const ixOriginal = original !== null && original < this.originals.length ? original : null;
             return {'name': 'originals', 'ixAlbum': null, ixOriginal};
         }
-        const isView = view === 'playing' || view === 'sounds' || view === 'docs' || (view === 'create' && this.genres !== null);
+        const isView = view === 'playing' || view === 'sounds' || (view === 'create' && this.genres !== null);
         return {'name': isView ? view : 'library', 'ixAlbum': null, 'ixOriginal': null};
     }
 
@@ -393,9 +388,20 @@ export class Plunk {
                     'text': `${songCount} ${songCount === 1 ? 'song' : 'songs'} on ${albumCount} ${albumCount === 1 ? 'album' : 'albums'}`
                 }}
             ]},
-            {'html': 'nav', 'attr': {'class': 'nav'}, 'elem': this.tabs().map(([tabName, text, params]) => linkElements(
-                text, tabName === name || (tabName === 'library' && libraryViews.has(name)) ? 'tab tab-selected' : 'tab', paramsHref(params)
-            ))}
+            {'html': 'nav', 'attr': {'class': 'nav'}, 'elem': [
+                ...this.tabs().map(([tabName, text, params]) => linkElements(
+                    text,
+                    tabName === name || (tabName === 'library' && libraryViews.has(name)) ? 'tab tab-selected' : 'tab',
+                    paramsHref(params)
+                )),
+
+                // The song format's documentation is picosong's - it's opened in another tab, so that the music plays on
+                {
+                    'html': 'a',
+                    'attr': {'class': 'tab', 'href': songFormatURL, 'target': '_blank', 'rel': 'noopener'},
+                    'elem': {'text': 'Song format'}
+                }
+            ]}
         ]);
 
         // The view
@@ -406,8 +412,7 @@ export class Plunk {
             'playing': () => playingElements(this),
             'originals': () => (ixOriginal !== null ? originalElements(this, ixOriginal) : originalsElements(this)),
             'create': () => createElements(this),
-            'sounds': () => soundsElements(this),
-            'docs': () => docsElements((header) => paramsHref({'view': 'docs', header}))
+            'sounds': () => soundsElements(this)
         };
         renderElements(document.getElementById('plunk-view'), views[name]());
         this.renderNotes();
@@ -430,8 +435,7 @@ export class Plunk {
             ['library', 'Library', {}],
             ['playing', 'Playing', {'view': 'playing'}],
             ...(this.genres !== null ? [['create', 'Create', {'view': 'create'}]] : []),
-            ['sounds', 'Sound check', {'view': 'sounds'}],
-            ['docs', 'Song format', {'view': 'docs'}]
+            ['sounds', 'Sound check', {'view': 'sounds'}]
         ];
     }
 
