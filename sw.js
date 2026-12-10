@@ -10,7 +10,7 @@
 
 
 // The version of the published files - a deploy that changes a file is a new version, which a browser installs
-const version = '2026109282';
+const version = '3006931033';
 
 
 // The cache of the version's files

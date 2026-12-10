@@ -4,9 +4,9 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
-import {albumArtwork, artworkImage, imageSize, songArtwork} from './artwork.js';
+import {albumArtwork, artworkCard, artworkImage, songArtwork} from './artwork.js';
 import {
-    albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements, siteElements
+    albumElements, albumText, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements, siteElements
 } from './views.js';
 import {fileName, siteTarball} from './site.js';
 import {findSongMarkdown, parseSongMarkdown} from '../picosong/lib/songMarkdownParser.js';
@@ -104,11 +104,6 @@ const appTitle = 'Plunk';
 const shareImageWait = 300;
 
 
-// The size of a share's artwork's image, in pixels - a message shows a small image at its size, and a large one as
-// wide as its bubble, so the artwork is a thumbnail beside its title and its link, not a photo
-const shareImageSize = 160;
-
-
 /** The URL of the song format's documentation - Song Markdown's guide, which is picosong's */
 export const songFormatURL = 'https://craigahobbs.github.io/picosong/song-markdown/';
 
@@ -149,7 +144,7 @@ function stateNew() {
  * @property {Object} state - The view's state - what isn't the URL's (e.g. a delete to confirm)
  * @property {Object} inputs - What's typed, by the input's ID
  * @property {boolean} seeking - If true, the seek bar is being moved - the song's time doesn't move it
- * @property {Map} images - The promises of the artworks' images' URLs, by the image's size and the artwork's JSON
+ * @property {Map} images - The promises of the artworks' images' URLs, by the artwork's JSON
  * @property {?string} shownHash - The URL's hash whose view is shown - a "hashchange" to it is no change
  * @property {?function} update - The function that updates to a new version of Plunk, which is installed - null if
  *     there's none
@@ -307,18 +302,32 @@ export class Plunk {
     }
 
     /**
-     * Get the promise of the URL of an artwork's image (a PNG data URL) - an artwork's image of a size is made once
+     * Get the promise of the URL of an artwork's image (a PNG data URL) - an artwork's image is made once
      *
      * @param {Object} artwork - The artwork model
-     * @param {number} [size] - The image's size, in pixels - the media controls' by default
      * @returns {Promise<?string>} The promise of the image's URL - null if the image can't be made
      */
-    artworkPNG(artwork, size = imageSize) {
-        const key = `${size} ${JSON.stringify(artwork)}`;
+    artworkPNG(artwork) {
+        const key = JSON.stringify(artwork);
         if (!this.images.has(key)) {
-            this.images.set(key, artworkImage(this.window, artwork, size));
+            this.images.set(key, artworkImage(this.window, artwork));
         }
         return this.images.get(key);
+    }
+
+    /**
+     * Get the promise of the URL of a share's image - its card (see artworkCard): a song's artwork, its title, and its
+     * album's, or an album's artwork, its title, and what it has
+     *
+     * @param {Object} album - The album model
+     * @param {?Object} song - The song model - null if the album is shared
+     * @returns {Promise<?string>} The promise of the image's URL (a PNG data URL) - null if the image can't be made
+     */
+    shareImage(album, song) {
+        if (song !== null) {
+            return artworkCard(this.window, songArtwork(song, album), song.title, album.title);
+        }
+        return artworkCard(this.window, albumArtwork(album), album.title, albumText(album));
     }
 
     // The window's "hashchange" handler - show the URL's view. Nothing is being confirmed or edited, and there's no
@@ -587,9 +596,10 @@ export class Plunk {
 
     /**
      * A "Share" button's click handler - an album's or a song's. Its share link (see shareLink) is shared with the
-     * system's share sheet, with its title and its artwork's image - a message's link preview is Plunk's page's (the
-     * link's hash isn't the server's), so the title and the artwork are the message's. Where there's no share sheet (or
-     * it fails), the title and the link are copied, and if they can't be copied, the notice has the link.
+     * system's share sheet, with its title and its card (its artwork and its title - see shareImage) - a message's link
+     * preview is Plunk's page's (the link's hash isn't the server's), so the title and the artwork are the message's.
+     * Where there's no share sheet (or it fails), the title and the link are copied, and if they can't be copied, the
+     * notice has the link.
      *
      * @async
      * @param {Object} album - The album model - it has a URL
@@ -604,8 +614,8 @@ export class Plunk {
         const message = `${text}\n${link}`;
         const {navigator} = this.window;
         if (typeof navigator.share === 'function') {
-            // A share sheet may drop a URL that's shared with a file - a share of the artwork's image has the message
-            const files = await this.shareFiles(song !== null ? songArtwork(song, album) : albumArtwork(album), title);
+            // A share sheet may drop a URL that's shared with a file - a share of the card's image has the message
+            const files = await this.shareFiles(album, song, title);
             try {
                 await navigator.share(files !== null ? {files, 'text': message} : {title, text, 'url': link});
                 return;
@@ -624,10 +634,10 @@ export class Plunk {
         }
     }
 
-    // Get the files of a share - an artwork's image, if the share sheet shares an image, and the image is made in time
+    // Get the files of a share - its card's image, if the share sheet shares an image, and the image is made in time
     // (null if not). A browser opens the share sheet only so long after the click, so the image isn't waited for long -
     // and it isn't made at all if the share sheet doesn't share an image.
-    async shareFiles(artwork, title) {
+    async shareFiles(album, song, title) {
         const {navigator, File} = this.window;
         const imageFile = (bytes) => new File([bytes], `${fileName(title, 'artwork')}.png`, {'type': 'image/png'});
         if (typeof navigator.canShare !== 'function' || !navigator.canShare({'files': [imageFile(new Uint8Array())]})) {
@@ -636,7 +646,7 @@ export class Plunk {
         const wait = new Promise((resolve) => {
             this.window.setTimeout(() => resolve(null), shareImageWait);
         });
-        const imageURL = await Promise.race([this.artworkPNG(artwork, shareImageSize), wait]);
+        const imageURL = await Promise.race([this.shareImage(album, song), wait]);
         if (imageURL === null) {
             return null;
         }

@@ -32,8 +32,16 @@ const vinyl = {'red': 23, 'green': 25, 'blue': 30};
 const groove = {'red': 42, 'green': 45, 'blue': 53};
 
 
-/** The size of an artwork's image, in pixels - the media controls' (see artworkImage) */
-export const imageSize = 512;
+// The size of an artwork's image, in pixels
+const imageSize = 512;
+
+
+// A share's card (see artworkCard) - its size, in pixels, its margin, its font, and its colors
+const cardWidth = 900;
+const cardHeight = 300;
+const cardMargin = 40;
+const cardFont = '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+const cardColors = {'background': '#141518', 'title': '#f2f3f5', 'subtitle': '#aab0bb', 'name': '#4da3ff'};
 
 
 /**
@@ -131,30 +139,114 @@ export function artworkSVG(artwork) {
 
 
 /**
- * Make an artwork an image - the operating system's media controls show an image, not an SVG picture, and so does a
- * message that it's shared in
+ * Make an artwork an image - the operating system's media controls show an image, not an SVG picture
  *
  * @param {Window} window - The window - its document and its Image class
  * @param {Object} artwork - The artwork model
- * @param {number} [size = imageSize] - The image's size, in pixels
  * @returns {Promise<?string>} The promise of the image's URL (a PNG data URL) - null if the image can't be made
  */
-export function artworkImage(window, artwork, size = imageSize) {
+export function artworkImage(window, artwork) {
+    return canvasImage(window, artwork, imageSize, imageSize, (context, image) => {
+        context.drawImage(image, 0, 0, imageSize, imageSize);
+    });
+}
+
+
+/**
+ * Make a share's card - an image of an artwork, with a title and its subtitle beside it, and Plunk's name. A message
+ * shows an image as wide as its bubble, so a share's image is wide and short - a card, not a photo.
+ *
+ * @param {Window} window - The window - its document and its Image class
+ * @param {Object} artwork - The artwork model
+ * @param {string} title - The title - two lines of it, at most
+ * @param {string} subtitle - The subtitle - a line of it
+ * @returns {Promise<?string>} The promise of the image's URL (a PNG data URL) - null if the image can't be made
+ */
+export function artworkCard(window, artwork, title, subtitle) {
+    return canvasImage(window, artwork, cardWidth, cardHeight, (context, image) => {
+        context.fillStyle = cardColors.background;
+        context.fillRect(0, 0, cardWidth, cardHeight);
+        context.drawImage(image, 0, 0, cardHeight, cardHeight);
+
+        // The text - the title, its subtitle under it, and Plunk's name at the bottom
+        const left = cardHeight + cardMargin;
+        const width = cardWidth - left - cardMargin;
+        context.textBaseline = 'top';
+        context.font = `600 46px ${cardFont}`;
+        context.fillStyle = cardColors.title;
+        const titleLines = textLines(context, title, width, 2);
+        for (const [ixLine, line] of titleLines.entries()) {
+            context.fillText(line, left, cardMargin + ixLine * 56);
+        }
+        context.font = `34px ${cardFont}`;
+        context.fillStyle = cardColors.subtitle;
+        context.fillText(textLines(context, subtitle, width, 1)[0], left, cardMargin + titleLines.length * 56 + 8);
+        context.font = `600 30px ${cardFont}`;
+        context.fillStyle = cardColors.name;
+        context.fillText('Plunk', left, cardHeight - cardMargin - 30);
+    });
+}
+
+
+// Draw an image of an artwork on a canvas - "draw" is called with the canvas's context and the artwork's image. It's
+// the promise of the canvas's image's URL (a PNG data URL) - null if it can't be drawn.
+function canvasImage(window, artwork, width, height, draw) {
     return new Promise((resolve) => {
         const image = new window.Image();
         image.onload = () => {
             const canvas = window.document.createElement('canvas');
-            canvas.width = size;
-            canvas.height = size;
+            canvas.width = width;
+            canvas.height = height;
             const context = canvas.getContext('2d');
             if (context === null) {
                 resolve(null);
                 return;
             }
-            context.drawImage(image, 0, 0, size, size);
+            draw(context, image);
             resolve(canvas.toDataURL('image/png'));
         };
         image.onerror = () => resolve(null);
         image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(artworkSVG(artwork))}`;
+    });
+}
+
+
+/**
+ * Get a text's lines, in a context's font, that fit a width - at most a number of them, the last of which ends with an
+ * ellipsis if the text doesn't fit
+ *
+ * @param {CanvasRenderingContext2D} context - The canvas's context
+ * @param {string} text - The text
+ * @param {number} width - The lines' width, in pixels
+ * @param {number} maxLines - The most lines
+ * @returns {string[]}
+ */
+export function textLines(context, text, width, maxLines) {
+    const lines = [];
+    let line = '';
+    for (const word of text.split(/\s+/).filter((part) => part !== '')) {
+        const next = line === '' ? word : `${line} ${word}`;
+        if (line !== '' && context.measureText(next).width > width) {
+            lines.push(line);
+            line = word;
+        } else {
+            line = next;
+        }
+    }
+    lines.push(line);
+
+    // The lines that don't fit are the last line's - which ends with an ellipsis, as a word too long for a line does
+    if (lines.length > maxLines) {
+        lines.splice(maxLines - 1, lines.length, lines.slice(maxLines - 1).join(' '));
+    }
+    return lines.map((fitLine) => {
+        if (context.measureText(fitLine).width <= width) {
+            return fitLine;
+        }
+        let fitted = fitLine;
+        while (fitted !== '' && context.measureText(`${fitted}\u2026`).width > width) {
+            fitted = fitted.slice(0, -1);
+        }
+        return `${fitted.trimEnd()}\u2026`;
     });
 }
