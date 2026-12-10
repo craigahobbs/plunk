@@ -257,14 +257,14 @@ song-writing skill (its `SKILL.md`).
   copy has its original's file's) - has a "Share" button, and so do its songs (in a song's details, and in the Now
   Playing view). A share link (`Plunk.shareLink`) is Plunk's URL with the file's (`#url=...`), and a song's has its
   title (`&title=...` - not its number: the sharer's copy of the album may not be its file's, if a song was deleted
-  from it). It's shared with the system's share sheet (`navigator.share`), with the title as its text and the
-  card as an image file (`Plunk.shareImage` - its artwork, with its title and its subtitle beside it, in a wide, short
-  image, `artworkCard`: a message shows an image as wide as its bubble, whatever its size, so a square image is a
-  photo) (if the sheet shares files, and the image is made in time - a browser opens the sheet only
-  so long after the click): a message's link preview is Plunk's page's - the hash isn't sent to the server, so no
-  album has a card of its own - and the title and the artwork must be the message's. The page's card (`og:` tags in
-  `static/index.html`, and `static/plunk-card.png`) is Plunk's logo. Its icon (`static/favicon.svg`, and its PNGs) is
-  the logo drawn boldly - a note landing in a pool - so that it reads in a browser's tab; an album's website links it. Where there's no share sheet, the title and the
+  from it). It's shared with the system's share sheet (`navigator.share`) - its title as its text, and the link, and
+  nothing more. A message's link preview is Plunk's page's (the hash isn't sent to the server, so no album or song has
+  a preview of its own), so the title is the message's. Don't attach an image (Messages shows one as a bubble of its
+  own, as wide as the message, whatever its size) - and don't build a page of its own for each album or song. The
+  page's preview (`og:` tags in `static/index.html`) has no image, so Messages shows a line - its title, and its icon.
+  Its icon (`static/favicon.svg`, and its PNGs - the apple-touch-icon is the preview's) is the logo drawn boldly - a note
+  landing in a pool - so that it reads in a browser's tab; an album's website links it. Where there's no share sheet,
+  the title and the
   link are copied. Opening a share link loads the file into the library (`Plunk.loadShared` - not again, if the library
   has an album of its URL) and shows its album - a song's shows the song, and a notice that plays it (or says that the
   album has no song of its title). The file's host

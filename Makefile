@@ -75,7 +75,7 @@ app: build/npm.build
     # that changes a file is a new version, which a browser installs.
 	cd build/app && \
 		FILES=`find . -type f ! -name sw.js | sed 's|^\./||' | \
-			grep -v -E '^(plunk-card\.png|[^/]+/(LICENSE|README\.md|SKILL\.md|package\.json|bin/.*))$$' | sort` && \
+			grep -v -E '^[^/]+/(LICENSE|README\.md|SKILL\.md|package\.json|bin/.*)$$' | sort` && \
 		echo "$$FILES" | awk 'BEGIN { printf "[" } { printf "%s\"%s\"", (NR > 1 ? ", " : ""), $$0 } END { print "]" }' \
 			> precache.json && \
 		VERSION=`cat $$FILES | cksum | cut -d ' ' -f 1` && \

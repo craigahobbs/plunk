@@ -853,61 +853,12 @@ test('Plunk, a shared song', async () => {
     await settled();
     assert.deepEqual(sheets, [{'title': 'Two', 'text': '\u201cTwo\u201d from Shared', 'url': `${sheet.app.appURL}${link}`}]);
 
-    // A share sheet that shares an image shares the artwork's, with the title and the link as its text
-    let canShareImages = true;
-    const canShared = [];
-    Object.defineProperty(sheet.window.navigator, 'canShare', {'value': (data) => {
-        canShared.push(data.files.map((file) => [file.name, file.type, file.size]));
-        return canShareImages;
-    }});
-    const pngBytes = [137, 80, 78, 71];
-    const pngURL = `data:image/png;base64,${btoa(String.fromCharCode(...pngBytes))}`;
-    const made = [];
-    sheet.app.shareImage = (album, song) => {
-        made.push([album.title, song.title]);
-        return Promise.resolve(pngURL);
-    };
+    // The album's share has its title as its text
     sheets.length = 0;
-    clickText(sheet.document, '.song-details .button', 'Share');
+    clickText(sheet.document, '.album-actions .button', 'Share');
     await settled();
-    assert.deepEqual(canShared, [[['two.png', 'image/png', 0]]]);
-    assert.equal(sheets.length, 1);
-    const [{files, text}] = sheets;
-    assert.equal(text, `\u201cTwo\u201d from Shared\n${sheet.app.appURL}${link}`);
-    assert.deepEqual(files.map((file) => [file.name, file.type]), [['two.png', 'image/png']]);
-    assert.deepEqual([...new Uint8Array(await files[0].arrayBuffer())], pngBytes);
-    assert.deepEqual(made, [['Shared', 'Two']]);
-
-    // A share sheet that doesn't share an image has no image - it isn't made
-    const albumShare = async () => {
-        sheets.length = 0;
-        clickText(sheet.document, '.album-actions .button', 'Share');
-        await settled();
-        return sheets.map((data) => Object.keys(data));
-    };
-    canShareImages = false;
-    made.length = 0;
-    assert.deepEqual(await albumShare(), [['title', 'text', 'url']]);
-    assert.deepEqual(sheets[0].text, 'Shared');
-    assert.equal(made.length, 0);
-
-    // An image that isn't made, or isn't made in time, isn't shared
-    canShareImages = true;
-    sheet.app.shareImage = () => Promise.resolve(null);
-    assert.deepEqual(await albumShare(), [['title', 'text', 'url']]);
-    sheet.app.shareImage = () => new Promise(() => {
-        // The image is never made
-    });
-    assert.deepEqual(await albumShare(), []);
-    sheet.window.timeouts.at(-1)[0]();
-    await settled();
-    assert.deepEqual(sheets.map((data) => Object.keys(data)), [['title', 'text', 'url']]);
-
-    // A share's image is its card - the song's, or the album's (the mock window's images aren't made)
-    const images = await mockApp({'albums': [shared]});
-    const [{'album': imageAlbum}] = images.app.library.albums;
-    assert.equal(await images.app.shareImage(imageAlbum, imageAlbum.songs[1]), null);
-    assert.equal(await images.app.shareImage(imageAlbum, null), null);
+    const [{'album': sheetAlbum}] = sheet.app.library.albums;
+    assert.deepEqual(sheets, [{'title': 'Shared', 'text': 'Shared', 'url': sheet.app.shareLink(sheetAlbum)}]);
 });
 
 

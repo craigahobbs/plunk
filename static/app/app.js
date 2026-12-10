@@ -4,10 +4,10 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
-import {albumArtwork, artworkCard, artworkImage, songArtwork} from './artwork.js';
 import {
-    albumElements, albumText, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements, siteElements
+    albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements, siteElements
 } from './views.js';
+import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
 import {findSongMarkdown, parseSongMarkdown} from 'picosong/lib/songMarkdownParser.js';
 import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from 'picosong/lib/model.js';
@@ -97,11 +97,6 @@ function jsonTextModel(text) {
 
 // The application's title
 const appTitle = 'Plunk';
-
-
-// How long a share waits for its artwork's image, in milliseconds - a browser opens the share sheet only so long after
-// the click
-const shareImageWait = 300;
 
 
 /** The URL of the song format's documentation - Song Markdown's guide, which is picosong's */
@@ -313,21 +308,6 @@ export class Plunk {
             this.images.set(key, artworkImage(this.window, artwork));
         }
         return this.images.get(key);
-    }
-
-    /**
-     * Get the promise of the URL of a share's image - its card (see artworkCard): a song's artwork, its title, and its
-     * album's, or an album's artwork, its title, and what it has
-     *
-     * @param {Object} album - The album model
-     * @param {?Object} song - The song model - null if the album is shared
-     * @returns {Promise<?string>} The promise of the image's URL (a PNG data URL) - null if the image can't be made
-     */
-    shareImage(album, song) {
-        if (song !== null) {
-            return artworkCard(this.window, songArtwork(song, album), song.title, album.title);
-        }
-        return artworkCard(this.window, albumArtwork(album), album.title, albumText(album));
     }
 
     // The window's "hashchange" handler - show the URL's view. Nothing is being confirmed or edited, and there's no
@@ -596,10 +576,10 @@ export class Plunk {
 
     /**
      * A "Share" button's click handler - an album's or a song's. Its share link (see shareLink) is shared with the
-     * system's share sheet, with its title and its card (its artwork and its title - see shareImage) - a message's link
-     * preview is Plunk's page's (the link's hash isn't the server's), so the title and the artwork are the message's.
-     * Where there's no share sheet (or it fails), the title and the link are copied, and if they can't be copied, the
-     * notice has the link.
+     * system's share sheet, with its title as its text - a message's link preview is Plunk's page's (the link's hash isn't
+     * the server's), so the title is the message's. Only the link is shared - a message shows an image as a bubble of its
+     * own, as wide as the message, whatever its size. Where there's no share sheet (or it fails), the title and the link
+     * are copied, and if they can't be copied, the notice has the link.
      *
      * @async
      * @param {Object} album - The album model - it has a URL
@@ -609,15 +589,10 @@ export class Plunk {
         const link = this.shareLink(album, song);
         const title = song !== null ? song.title : album.title;
         const text = song !== null ? `\u201c${song.title}\u201d from ${album.title}` : album.title;
-
-        // The message, if it's shared with a file or copied - its link is on a line of its own, so that it's previewed
-        const message = `${text}\n${link}`;
         const {navigator} = this.window;
         if (typeof navigator.share === 'function') {
-            // A share sheet may drop a URL that's shared with a file - a share of the card's image has the message
-            const files = await this.shareFiles(album, song, title);
             try {
-                await navigator.share(files !== null ? {files, 'text': message} : {title, text, 'url': link});
+                await navigator.share({title, text, 'url': link});
                 return;
             } catch (error) {
                 // The share sheet was closed
@@ -627,31 +602,12 @@ export class Plunk {
             }
         }
         const what = song !== null ? `the song ${title}` : title;
-        if (await this.copy(message)) {
+        // The copied message - its link is on a line of its own, so that it's previewed
+        if (await this.copy(`${text}\n${link}`)) {
             this.notify(`Copied the share link of ${what} - whoever opens it has ${song !== null ? 'its' : 'the'} album in their library.`);
         } else {
             this.notify(`The share link of ${what}: ${link}`);
         }
-    }
-
-    // Get the files of a share - its card's image, if the share sheet shares an image, and the image is made in time
-    // (null if not). A browser opens the share sheet only so long after the click, so the image isn't waited for long -
-    // and it isn't made at all if the share sheet doesn't share an image.
-    async shareFiles(album, song, title) {
-        const {navigator, File} = this.window;
-        const imageFile = (bytes) => new File([bytes], `${fileName(title, 'artwork')}.png`, {'type': 'image/png'});
-        if (typeof navigator.canShare !== 'function' || !navigator.canShare({'files': [imageFile(new Uint8Array())]})) {
-            return null;
-        }
-        const wait = new Promise((resolve) => {
-            this.window.setTimeout(() => resolve(null), shareImageWait);
-        });
-        const imageURL = await Promise.race([this.shareImage(album, song), wait]);
-        if (imageURL === null) {
-            return null;
-        }
-        const base64 = imageURL.slice(imageURL.indexOf(',') + 1);
-        return [imageFile(Uint8Array.from(this.window.atob(base64), (char) => char.charCodeAt(0)))];
     }
 
     // Load a shared album - the album file at a URL (Song Markdown or JSON) is added to the library, if it has no album

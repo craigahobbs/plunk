@@ -1,9 +1,7 @@
 // Licensed under the MIT License
 // https://github.com/craigahobbs/plunk/blob/main/LICENSE
 
-import {
-    albumArtwork, artworkCard, artworkElements, artworkImage, artworkSVG, colorCSS, songArtwork, textLines
-} from '../static/app/artwork.js';
+import {albumArtwork, artworkElements, artworkImage, artworkSVG, colorCSS, songArtwork} from '../static/app/artwork.js';
 import {testAlbum, testArtwork, testSong} from './util.js';
 import {strict as assert} from 'node:assert';
 import test from 'node:test';
@@ -115,78 +113,4 @@ test('artworkImage', async () => {
 test('colorCSS', () => {
     assert.equal(colorCSS({'red': 30, 'green': 144, 'blue': 255}), '#1e90ff');
     assert.equal(colorCSS({'red': 0, 'green': 5, 'blue': 255}), '#0005ff');
-});
-
-
-// A mock canvas context - each character of its text is "charWidth" pixels wide, and what it draws is recorded
-function mockContext(charWidth = 10) {
-    const calls = [];
-    const context = {
-        calls,
-        'measureText': (text) => ({'width': text.length * charWidth}),
-        'fillRect': (...args) => calls.push(['fillRect', context.fillStyle, ...args]),
-        'drawImage': (image, ...args) => calls.push(['drawImage', ...args]),
-        'fillText': (text, left, top) => {
-            calls.push(['fillText', context.font.split(' -apple-system')[0], context.fillStyle, text, left, top]);
-        }
-    };
-    return context;
-}
-
-
-test('artworkCard', async () => {
-    // A share's card - the artwork, its title (two lines, at most, of 26 characters), its subtitle, and Plunk's name
-    const context = mockContext(20);
-    const window = {
-        'Image': class {
-            // eslint-disable-next-line accessor-pairs
-            set src(value) {
-                queueMicrotask(() => this.onload(value));
-            }
-        },
-        'document': {
-            'createElement': () => ({
-                'getContext': () => context,
-                toDataURL() {
-                    context.calls.push(['toDataURL', this.width, this.height]);
-                    return 'data:image/png;base64,AAAA';
-                }
-            })
-        }
-    };
-    const card = await artworkCard(window, testArtwork(), 'A Title Long Enough To Wrap Onto Two Lines', 'The Album');
-    assert.equal(card, 'data:image/png;base64,AAAA');
-    assert.deepEqual(context.calls, [
-        ['fillRect', '#141518', 0, 0, 900, 300],
-        ['drawImage', 0, 0, 300, 300],
-        ['fillText', '600 46px', '#f2f3f5', 'A Title Long Enough To', 340, 40],
-        ['fillText', '600 46px', '#f2f3f5', 'Wrap Onto Two Lines', 340, 96],
-        ['fillText', '34px', '#aab0bb', 'The Album', 340, 160],
-        ['fillText', '600 30px', '#4da3ff', 'Plunk', 340, 230],
-        ['toDataURL', 900, 300]
-    ]);
-
-    // A title of a line
-    context.calls.length = 0;
-    await artworkCard(window, testArtwork(), 'Short', 'The Album');
-    assert.deepEqual(context.calls.filter(([name]) => name === 'fillText').map((call) => call.slice(3)), [
-        ['Short', 340, 40], ['The Album', 340, 104], ['Plunk', 340, 230]
-    ]);
-});
-
-
-test('textLines', () => {
-    // Words wrap to lines that fit - each character is 10 pixels wide
-    const context = mockContext();
-    assert.deepEqual(textLines(context, 'One two three four', 100, 3), ['One two', 'three four']);
-    assert.deepEqual(textLines(context, '  Spaced   out  ', 100, 2), ['Spaced out']);
-    assert.deepEqual(textLines(context, '', 100, 2), ['']);
-
-    // The lines that don't fit are the last line's, which ends with an ellipsis
-    assert.deepEqual(textLines(context, 'One two three four five six', 100, 2), ['One two', 'three fou\u2026']);
-    assert.deepEqual(textLines(context, 'One two three four', 80, 1), ['One two\u2026']);
-
-    // A word too long for a line is cut, with an ellipsis - and so is a line too narrow for a character
-    assert.deepEqual(textLines(context, 'Supercalifragilistic', 100, 2), ['Supercali\u2026']);
-    assert.deepEqual(textLines(context, 'Word', 5, 1), ['\u2026']);
 });
