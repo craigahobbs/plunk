@@ -10,6 +10,8 @@
     --color-accent: #0b6bcb;
     --color-accent-text: #ffffff;
     --color-muted: #5d636d;
+    --color-danger: #c62828;
+    --color-danger-text: #ffffff;
 
     /* The code blocks' highlighting (bare-script's markdownElements) */
     --barescript-color-highlight-builtin: light-dark(rgb(193, 132, 1), rgb(230, 192, 123));
@@ -30,6 +32,8 @@
         --color-accent: #4da3ff;
         --color-accent-text: #0b0c0e;
         --color-muted: #a0a6b0;
+        --color-danger: #ff6b6b;
+        --color-danger-text: #0b0c0e;
     }
 }
 
@@ -172,6 +176,19 @@ body {
     background: var(--color-accent);
 }
 
+.button-danger,
+.button-small.button-danger {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-danger-text);
+    font-weight: 600;
+}
+
+.button-danger:hover {
+    border-color: var(--color-danger);
+    filter: brightness(1.1);
+}
+
 .button-selected {
     border-color: var(--color-accent);
     color: var(--color-accent);
@@ -219,13 +236,61 @@ body {
 }
 
 .notice {
+    position: relative;
     margin: 0.8rem 0;
-    padding: 0.5rem 0.8rem;
+    padding: 0.5rem 2.2rem 0.5rem 0.8rem;
     border-radius: 0.3rem;
     border-left: 0.25rem solid var(--color-accent);
     background: var(--color-surface);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+/* A notice's "Close" - an X in its top right corner */
+.notice-close {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    padding: 0.25rem;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--color-muted);
+    cursor: pointer;
+}
+
+.notice-close:hover {
+    background: var(--color-border);
+    color: var(--color-text);
+}
+
+.notice-close .icon {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+/* A delete's confirmation - its question and its buttons, which stay together */
+.confirm {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.8rem;
+    align-items: center;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.3rem;
+    border-left: 0.25rem solid var(--color-danger);
+    background: var(--color-surface);
+    font-size: 0.9rem;
+}
+
+.confirm-buttons {
+    display: flex;
+    flex: none;
+    gap: 0.35rem;
+}
+
+.song-details .confirm {
+    margin-top: 0.5rem;
 }
 
 .text-link {
