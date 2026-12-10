@@ -32,8 +32,8 @@ const vinyl = {'red': 23, 'green': 25, 'blue': 30};
 const groove = {'red': 42, 'green': 45, 'blue': 53};
 
 
-// The size of an artwork's image, in pixels
-const imageSize = 512;
+/** The size of an artwork's image, in pixels - the media controls' (see artworkImage) */
+export const imageSize = 512;
 
 
 /**
@@ -131,25 +131,27 @@ export function artworkSVG(artwork) {
 
 
 /**
- * Make an artwork an image - the operating system's media controls show an image, not an SVG picture
+ * Make an artwork an image - the operating system's media controls show an image, not an SVG picture, and so does a
+ * message that it's shared in
  *
  * @param {Window} window - The window - its document and its Image class
  * @param {Object} artwork - The artwork model
+ * @param {number} [size = imageSize] - The image's size, in pixels
  * @returns {Promise<?string>} The promise of the image's URL (a PNG data URL) - null if the image can't be made
  */
-export function artworkImage(window, artwork) {
+export function artworkImage(window, artwork, size = imageSize) {
     return new Promise((resolve) => {
         const image = new window.Image();
         image.onload = () => {
             const canvas = window.document.createElement('canvas');
-            canvas.width = imageSize;
-            canvas.height = imageSize;
+            canvas.width = size;
+            canvas.height = size;
             const context = canvas.getContext('2d');
             if (context === null) {
                 resolve(null);
                 return;
             }
-            context.drawImage(image, 0, 0, imageSize, imageSize);
+            context.drawImage(image, 0, 0, size, size);
             resolve(canvas.toDataURL('image/png'));
         };
         image.onerror = () => resolve(null);

@@ -4,7 +4,7 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
-import {albumArtwork, artworkImage, songArtwork} from './artwork.js';
+import {albumArtwork, artworkImage, imageSize, songArtwork} from './artwork.js';
 import {
     albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements, siteElements
 } from './views.js';
@@ -21,6 +21,7 @@ import {Player} from './player.js';
 import {Voice} from './voice.js';
 import {createElements} from './viewCreate.js';
 import {instrumentsByName} from '../picosong/lib/music.js';
+import {offlineRegister} from './offline.js';
 import {skill} from '../picosong/lib/skill.js';
 import {songPlayability} from '../picosong/lib/playability.js';
 import {synthLoad} from '../picosong/lib/synth.js';
@@ -103,6 +104,11 @@ const appTitle = 'Plunk';
 const shareImageWait = 300;
 
 
+// The size of a share's artwork's image, in pixels - a message shows a small image at its size, and a large one as
+// wide as its bubble, so the artwork is a thumbnail beside its title and its link, not a photo
+const shareImageSize = 160;
+
+
 /** The URL of the song format's documentation - Song Markdown's guide, which is picosong's */
 export const songFormatURL = 'https://craigahobbs.github.io/picosong/song-markdown/';
 
@@ -143,8 +149,10 @@ function stateNew() {
  * @property {Object} state - The view's state - what isn't the URL's (e.g. a delete to confirm)
  * @property {Object} inputs - What's typed, by the input's ID
  * @property {boolean} seeking - If true, the seek bar is being moved - the song's time doesn't move it
- * @property {Map} images - The promises of the artworks' images' URLs, by the artwork's JSON
+ * @property {Map} images - The promises of the artworks' images' URLs, by the image's size and the artwork's JSON
  * @property {?string} shownHash - The URL's hash whose view is shown - a "hashchange" to it is no change
+ * @property {?function} update - The function that updates to a new version of Plunk, which is installed - null if
+ *     there's none
  */
 export class Plunk {
     /**
@@ -170,6 +178,7 @@ export class Plunk {
         this.seeking = false;
         this.images = new Map();
         this.shownHash = null;
+        this.update = null;
         this.output = new Output(window);
         this.sounds = new Sounds(window, this.output);
         this.loading = null;
@@ -259,6 +268,15 @@ export class Plunk {
         // it's all loaded waits only for its own instruments', and every song after starts at once (an instrument that
         // can't be loaded is loaded again when a song needs it)
         this.loading = Promise.allSettled([synthLoad()]);
+
+        // Plunk's files are stored, so that it runs offline - and a new version is said, to reload to it. An album's
+        // website's files are Plunk's, from another origin, so it doesn't.
+        if (!this.isSite) {
+            await offlineRegister(window, new URL('../sw.js', import.meta.url).href, (update) => {
+                this.update = update;
+                this.render();
+            });
+        }
     }
 
     // Fetch a JSON resource - null if it can't be fetched
@@ -289,15 +307,16 @@ export class Plunk {
     }
 
     /**
-     * Get the promise of the URL of an artwork's image (a PNG data URL) - an artwork's image is made once
+     * Get the promise of the URL of an artwork's image (a PNG data URL) - an artwork's image of a size is made once
      *
      * @param {Object} artwork - The artwork model
+     * @param {number} [size] - The image's size, in pixels - the media controls' by default
      * @returns {Promise<?string>} The promise of the image's URL - null if the image can't be made
      */
-    artworkPNG(artwork) {
-        const key = JSON.stringify(artwork);
+    artworkPNG(artwork, size = imageSize) {
+        const key = `${size} ${JSON.stringify(artwork)}`;
         if (!this.images.has(key)) {
-            this.images.set(key, artworkImage(this.window, artwork));
+            this.images.set(key, artworkImage(this.window, artwork, size));
         }
         return this.images.get(key);
     }
@@ -617,7 +636,7 @@ export class Plunk {
         const wait = new Promise((resolve) => {
             this.window.setTimeout(() => resolve(null), shareImageWait);
         });
-        const imageURL = await Promise.race([this.artworkPNG(artwork), wait]);
+        const imageURL = await Promise.race([this.artworkPNG(artwork, shareImageSize), wait]);
         if (imageURL === null) {
             return null;
         }
