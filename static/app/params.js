@@ -40,7 +40,7 @@ struct PlunkParams
     # album of its URL), and its album's view is shown.
     optional string(len > 0, len <= 1000) url
 
-    # The title of a shared song - a song's share link. The album's view shows the song.
+    # The title of a shared song - a song's share link. The song is cued in the Now Playing view.
     optional string(len > 0, len <= 1000) title
 
 # A layout of albums

@@ -229,6 +229,39 @@ test('Player', async () => {
 });
 
 
+test('Player, a cued song', () => {
+    // A cued song is the player's, paused at its start - nothing plays, and it isn't rendered
+    const {songs, renders, changes, output, player, session} = testPlayer();
+    player.cue(songs[1]);
+    assert.equal(player.song, songs[1]);
+    assert.equal(player.status, 'paused');
+    assert.equal(player.time, 0);
+    assert.deepEqual(player.history, []);
+    assert.deepEqual([...output.holds], []);
+    assert.equal(renders.length, 0);
+    assert.equal(session.metadata.title, songs[1].title);
+    assert.deepEqual(changes, [['paused', songs[1].title]]);
+
+    // ... cued again, it's as it was
+    player.cue(songs[1]);
+    assert.equal(changes.length, 1);
+
+    // ... and a click plays it
+    player.resume();
+    assert.equal(player.status, 'loading');
+    assert.deepEqual([...output.holds], ['music']);
+    assert.equal(renders.length, 1);
+
+    // A song that's cued as another plays stops it - the other is a song played
+    player.cue(songs[0]);
+    assert.equal(player.song, songs[0]);
+    assert.equal(player.status, 'paused');
+    assert.equal(player.playback, null);
+    assert.deepEqual(player.history, [songs[1]]);
+    assert.deepEqual([...output.holds], []);
+});
+
+
 test('Player, queue', async () => {
     const test_ = testPlayer();
     const {songs, renders, changes, output, player, session} = test_;

@@ -27,7 +27,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         originals,
         'appURL': 'https://craigahobbs.github.io/plunk/',
         params,
-        'state': {'notice': null, 'errors': null, 'loaded': null, 'shared': null, 'confirm': null, 'albumEdit': false, 'songRename': false,
+        'state': {'notice': null, 'errors': null, 'loaded': null, 'confirm': null, 'albumEdit': false, 'songRename': false,
             'songsOpen': [], ...state
         },
         'player': {
@@ -168,15 +168,6 @@ test('noticeElements, loadElements', () => {
     click(updateNotice, 'button button-small', 'Reload');
     assert.deepEqual(loaded.calls, [['update']]);
     loaded.update = null;
-
-    // The notice of a song that was shared plays it
-    loaded.calls.length = 0;
-    const [three] = album.songs;
-    Object.assign(loaded.state, {'notice': 'Three was shared with you.', 'loaded': null, 'shared': three});
-    const sharedNotice = noticeElements(loaded);
-    assert.deepEqual(classTexts(sharedNotice, 'notice'), ['Three was shared with you. Play']);
-    click(sharedNotice, 'button button-small', 'Play');
-    assert.deepEqual(loaded.calls, [['player.play', three]]);
 
     // The "Load" button - a file input, and its label
     app.calls.length = 0;

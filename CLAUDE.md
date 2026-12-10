@@ -257,17 +257,18 @@ song-writing skill (its `SKILL.md`).
   copy has its original's file's) - has a "Share" button, and so do its songs (in a song's details, and in the Now
   Playing view). A share link (`Plunk.shareLink`) is Plunk's URL with the file's (`#url=...`), and a song's has its
   title (`&title=...` - not its number: the sharer's copy of the album may not be its file's, if a song was deleted
-  from it). It's shared with the system's share sheet (`navigator.share`) - its title as its text, and the link, and
-  nothing more. A message's link preview is Plunk's page's (the hash isn't sent to the server, so no album or song has
-  a preview of its own), so the title is the message's. Don't attach an image (Messages shows one as a bubble of its
-  own, as wide as the message, whatever its size) - and don't build a page of its own for each album or song. The
-  page's preview (`og:` tags in `static/index.html`) has no image, so Messages shows a line - its title, and its icon.
-  Its icon (`static/favicon.svg`, and its PNGs - the apple-touch-icon is the preview's) is the logo drawn boldly - a note
-  landing in a pool - so that it reads in a browser's tab; an album's website links it. Where there's no share sheet,
-  the title and the
-  link are copied. Opening a share link loads the file into the library (`Plunk.loadShared` - not again, if the library
-  has an album of its URL) and shows its album - a song's shows the song, and a notice that plays it (or says that the
-  album has no song of its title). The file's host
+  from it). "Share" copies the link, and nothing more (`Plunk.onShare` - if it can't be copied, the notice has it): a
+  link is shared anywhere, as it is. Don't share with the system's share sheet (`navigator.share` - what's shared, and
+  what its "Copy" copies, is the system's: macOS copied the page's icon), don't attach an image (Messages shows one as a
+  bubble of its own, as wide as the message, whatever its size), and don't build a page of its own for each album or
+  song. A message's link preview is Plunk's page's (the hash isn't sent to the server, so no album or song has a preview
+  of its own) - its `og:` tags, in `static/index.html`, have no image, so Messages shows a line: its title, and its
+  icon. Its icon (`static/favicon.svg`, and its PNGs - the apple-touch-icon is the preview's) is the logo drawn boldly -
+  a note landing in a pool - so that it reads in a browser's tab; an album's website links it. Opening a share link
+  loads the file into the library (`Plunk.loadShared` - not again, if the library has an album of its URL): an album's
+  shows its album, and a song's has the song paused at its start in the Now Playing view (`Player.cue` - a click plays
+  it, as a browser starts audio only at one), with a notice that it was shared (an album that has no song of its title
+  is shown, and its notice says so). The file's host
   must serve it with CORS (GitHub's raw files and Pages do). An album without a URL has no share link - its album would
   have to be in the link.
 - The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old

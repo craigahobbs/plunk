@@ -772,42 +772,17 @@ test('Plunk, offline', async () => {
 
 
 test('Plunk, a shared album', async () => {
-    // An album whose file is published (its URL) has its "Share" - where there's no share sheet, its title and its share
-    // link are copied
+    // An album whose file is published (its URL) has its "Share" - its share link is copied
     const shared = {...testAlbum('Shared', 'One'), 'url': 'https://example.com/shared.md'};
     const clipboard = [];
     const {app, window, document} = await mockApp({'hash': '#view=album&album=0', 'albums': [shared], clipboard});
     clickText(document, '.album-actions .button', 'Share');
     await settled();
-    assert.deepEqual(clipboard, [`Shared\n${app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`]);
+    assert.deepEqual(clipboard, [`${app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`]);
     assert.equal(
         selectText(document, '.notice'),
-        'Copied the share link of Shared - whoever opens it has the album in their library.'
+        'Copied the link to Shared - whoever opens it has the album in their library.'
     );
-
-    // The share sheet shares the album's title and its share link - and nothing is copied
-    const sheets = [];
-    const sheet = await mockApp({'hash': '#view=album&album=0', 'albums': [shared], 'clipboard': [], 'share': (data) => {
-        sheets.push(data);
-        return Promise.resolve();
-    }});
-    clickText(sheet.document, '.album-actions .button', 'Share');
-    await settled();
-    const sheetLink = `${sheet.app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`;
-    assert.deepEqual(sheets, [{'title': 'Shared', 'text': 'Shared', 'url': sheetLink}]);
-    assert.equal(sheet.document.querySelector('.notice'), null);
-
-    // A share sheet that's closed does nothing; one that fails copies the link
-    for (const [name, isCopied] of [['AbortError', false], ['NotAllowedError', true]]) {
-        const sheetClipboard = [];
-        const failed = await mockApp({
-            'hash': '#view=album&album=0', 'albums': [shared], 'clipboard': sheetClipboard,
-            'share': () => Promise.reject(new DOMException('Not shared', name))
-        });
-        clickText(failed.document, '.album-actions .button', 'Share');
-        await settled();
-        assert.deepEqual(sheetClipboard, isCopied ? [`Shared\n${failed.app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`] : []);
-    }
 
     // A link that can't be copied is the notice's
     const noClipboard = await mockApp({'hash': '#view=album&album=0', 'albums': [shared]});
@@ -815,7 +790,7 @@ test('Plunk, a shared album', async () => {
     await settled();
     assert.equal(
         selectText(noClipboard.document, '.notice'),
-        `The share link of Shared: ${noClipboard.app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`
+        `The link to Shared: ${noClipboard.app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`
     );
 
     // A share link of an album that the library has shows its album
@@ -828,7 +803,7 @@ test('Plunk, a shared album', async () => {
 
 
 test('Plunk, a shared song', async () => {
-    // A song of an album whose file is published has its "Share" - its share link has its title
+    // A song of an album whose file is published has its "Share" - its share link, which has its title, is copied
     const shared = {...testAlbum('Shared', 'One', 'Two'), 'url': 'https://example.com/shared.md'};
     const link = '#title=Two&url=https%3A%2F%2Fexample.com%2Fshared.md';
     const clipboard = [];
@@ -836,29 +811,17 @@ test('Plunk, a shared song', async () => {
     assert.equal(app.shareLink(app.library.albums[0].album, app.library.songs[1].song), `${app.appURL}${link}`);
     clickText(document, '.song-details .button', 'Share');
     await settled();
-    assert.deepEqual(clipboard, [`\u201cTwo\u201d from Shared\n${app.appURL}${link}`]);
+    assert.deepEqual(clipboard, [`${app.appURL}${link}`]);
     assert.equal(
         selectText(document, '.notice'),
-        'Copied the share link of the song Two - whoever opens it has its album in their library.'
+        'Copied the link to the song Two - whoever opens it has its album in their library.'
     );
 
-    // The share sheet shares its title and its link
-    const sheets = [];
-    const share = (data) => {
-        sheets.push(data);
-        return Promise.resolve();
-    };
-    const sheet = await mockApp({'hash': '#view=album&album=0&song=1', 'albums': [shared], share});
-    clickText(sheet.document, '.song-details .button', 'Share');
+    // A link that can't be copied is the notice's
+    const noClipboard = await mockApp({'hash': '#view=album&album=0&song=1', 'albums': [shared]});
+    clickText(noClipboard.document, '.song-details .button', 'Share');
     await settled();
-    assert.deepEqual(sheets, [{'title': 'Two', 'text': '\u201cTwo\u201d from Shared', 'url': `${sheet.app.appURL}${link}`}]);
-
-    // The album's share has its title as its text
-    sheets.length = 0;
-    clickText(sheet.document, '.album-actions .button', 'Share');
-    await settled();
-    const [{'album': sheetAlbum}] = sheet.app.library.albums;
-    assert.deepEqual(sheets, [{'title': 'Shared', 'text': 'Shared', 'url': sheet.app.shareLink(sheetAlbum)}]);
+    assert.equal(selectText(noClipboard.document, '.notice'), `The link to the song Two: ${noClipboard.app.appURL}${link}`);
 });
 
 
@@ -892,23 +855,16 @@ test('Plunk, a share link', async () => {
     assert.equal(window.location.hash, '#album=0&view=album');
     assert.equal(app.library.albums.length, 2);
 
-    // A song's share link shows its album's view with the song, and its notice plays it
+    // A song's share link has the song paused at its start in the Now Playing view - its notice says that it was shared
     await setHash(window, '#title=Two&url=https%3A%2F%2Fexample.com%2Fb.json');
     await settled();
-    assert.equal(window.location.hash, '#album=1&song=1&view=album');
-    assert.equal(selectText(document, '.notice'), '\u201cTwo\u201d was shared with you - its album is in your library. Play');
-    assert.equal(document.querySelectorAll('.song-details').length, 1);
-    clickText(document, '.notice .button', 'Play');
-    await settled();
+    assert.equal(window.location.hash, '#view=playing');
+    assert.equal(selectText(document, '.notice'), '\u201cTwo\u201d was shared with you - its album, From JSON, is in your library.');
     assert.equal(app.player.song, app.library.songs[1].song);
-    app.player.stop();
+    assert.equal(app.player.status, 'paused');
+    assert.equal(app.player.time, 0);
 
-    // ... the notice is gone when another notice is shown, or the view is left
-    app.notify('Another notice');
-    assert.equal(selectText(document, '.notice'), 'Another notice');
-    await setHash(window, '#title=One&url=https%3A%2F%2Fexample.com%2Fa.md');
-    await settled();
-    assert.equal(window.location.hash, '#album=0&song=0&view=album');
+    // ... the notice is gone when the view is left
     await setHash(window, '#view=library');
     assert.equal(selectText(document, '.notice'), null);
 

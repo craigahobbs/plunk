@@ -107,11 +107,11 @@ export const songFormatURL = 'https://craigahobbs.github.io/picosong/song-markdo
 // song. Its "errors" are the text of the errors of what wasn't loaded (to copy), "loaded" is the song or the album that
 // was loaded (its notice says where it is), "paste" is true if a model's reply is pasted by hand, "prompt" is the song
 // or the album whose prompt is shown, "notesOpen" is the album whose notes are shown whole, and "songsOpen" are the
-// albums whose songs the albums' details show. "shared" is the song of a share link - its notice plays it.
+// albums whose songs the albums' details show.
 function stateNew() {
     return {
         'notice': null, 'errors': null, 'confirm': null, 'albumEdit': false, 'songRename': false, 'kind': 'song', 'loaded': null,
-        'shared': null, 'paste': false, 'prompt': null, 'notesOpen': null, 'songsOpen': []
+        'paste': false, 'prompt': null, 'notesOpen': null, 'songsOpen': []
     };
 }
 
@@ -339,10 +339,9 @@ export class Plunk {
         this.render();
     }
 
-    // Show a notice (null for none) in place of the errors, and the notice of what was loaded or shared, that were shown
-    // before it
+    // Show a notice (null for none) in place of the errors, and the notice of what was loaded, that were shown before it
     notify(notice, changes = {}) {
-        this.setState({...changes, notice, 'errors': null, 'loaded': null, 'shared': null});
+        this.setState({...changes, notice, 'errors': null, 'loaded': null});
     }
 
     /**
@@ -575,11 +574,8 @@ export class Plunk {
     }
 
     /**
-     * A "Share" button's click handler - an album's or a song's. Its share link (see shareLink) is shared with the
-     * system's share sheet, with its title as its text - a message's link preview is Plunk's page's (the link's hash isn't
-     * the server's), so the title is the message's. Only the link is shared - a message shows an image as a bubble of its
-     * own, as wide as the message, whatever its size. Where there's no share sheet (or it fails), the title and the link
-     * are copied, and if they can't be copied, the notice has the link.
+     * A "Share" button's click handler - an album's or a song's. Its share link (see shareLink) is copied - a link is
+     * shared anywhere, as it is - and if it can't be copied, the notice has it.
      *
      * @async
      * @param {Object} album - The album model - it has a URL
@@ -587,33 +583,18 @@ export class Plunk {
      */
     async onShare(album, song = null) {
         const link = this.shareLink(album, song);
-        const title = song !== null ? song.title : album.title;
-        const text = song !== null ? `\u201c${song.title}\u201d from ${album.title}` : album.title;
-        const {navigator} = this.window;
-        if (typeof navigator.share === 'function') {
-            try {
-                await navigator.share({title, text, 'url': link});
-                return;
-            } catch (error) {
-                // The share sheet was closed
-                if (error.name === 'AbortError') {
-                    return;
-                }
-            }
-        }
-        const what = song !== null ? `the song ${title}` : title;
-        // The copied message - its link is on a line of its own, so that it's previewed
-        if (await this.copy(`${text}\n${link}`)) {
-            this.notify(`Copied the share link of ${what} - whoever opens it has ${song !== null ? 'its' : 'the'} album in their library.`);
+        const what = song !== null ? `the song ${song.title}` : album.title;
+        if (await this.copy(link)) {
+            this.notify(`Copied the link to ${what} - whoever opens it has ${song !== null ? 'its' : 'the'} album in their library.`);
         } else {
-            this.notify(`The share link of ${what}: ${link}`);
+            this.notify(`The link to ${what}: ${link}`);
         }
     }
 
     // Load a shared album - the album file at a URL (Song Markdown or JSON) is added to the library, if it has no album
     // of the URL, and its album's view is shown (in place of the share link's, so that going back doesn't load it
     // again). An album's URL is the URL that it's loaded from - it's shared as it was. A song's share link has its
-    // title - the album's view shows the song, and its notice plays it.
+    // title - the song is the player's, paused at its start (see Player.cue), and the Now Playing view is shown.
     async loadShared(url, title) {
         const {hash} = this.window.location;
         let ixAlbum = this.library.albums.findIndex((entry) => entry.album.url === url);
@@ -637,18 +618,18 @@ export class Plunk {
             ixAlbum = this.library.albums.length - 1;
         }
 
-        // A shared song is the album view's song, and the view's notice says that it was shared - or that the album
-        // doesn't have it. The view is shown now - its "hashchange" is no change.
+        // A shared song is the player's, paused, in the Now Playing view, whose notice says that it was shared - an album
+        // that doesn't have it is shown, and its notice says so. The view is shown now - its "hashchange" is no change.
         const {album} = this.library.albums[ixAlbum];
         const song = title !== null ? album.songs.find((albumSong) => albumSong.title === title) ?? null : null;
         let changes = {};
         if (song !== null) {
-            changes = {'shared': song, 'notice': `\u201c${title}\u201d was shared with you - its album is in your library.`};
+            this.player.cue(song);
+            changes = {'notice': `\u201c${title}\u201d was shared with you - its album, ${album.title}, is in your library.`};
         } else if (title !== null) {
             changes = {'notice': `The album ${album.title} has no song \u201c${title}\u201d - it may have been renamed or removed.`};
         }
-        const ixSong = song !== null ? this.library.songs.findIndex((entry) => entry.song === song) : null;
-        this.window.location.replace(paramsHref({'view': 'album', 'album': ixAlbum, ...(song !== null ? {'song': ixSong} : {})}));
+        this.window.location.replace(paramsHref(song !== null ? {'view': 'playing'} : {'view': 'album', 'album': ixAlbum}));
         this.navigate(changes);
     }
 
