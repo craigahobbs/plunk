@@ -112,6 +112,13 @@ body {
     }
 }
 
+/* The tabs fit on one line of the narrowest phones */
+@media (max-width: 24rem) {
+    .nav {
+        font-size: 0.82rem;
+    }
+}
+
 .tab {
     padding: 0.2rem 0;
     border-bottom: 0.15rem solid transparent;

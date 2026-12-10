@@ -4,10 +4,10 @@
 /** @module app/app */
 
 import {Sounds, soundsElements, soundsInstrument, storageInstrument} from './sounds.js';
+import {albumArtwork, artworkImage, songArtwork} from './artwork.js';
 import {
     albumElements, libraryElements, listGenre, originalElements, originalsElements, playerElements, playingElements, siteElements
 } from './views.js';
-import {artworkImage, songArtwork} from './artwork.js';
 import {fileName, siteTarball} from './site.js';
 import {findSongMarkdown, parseSongMarkdown} from '../picosong/lib/songMarkdownParser.js';
 import {formatTime, songTypes, typeJSON, validateAlbum, validateSong} from '../picosong/lib/model.js';
@@ -98,6 +98,11 @@ function jsonTextModel(text) {
 const appTitle = 'Plunk';
 
 
+// How long a share waits for its artwork's image, in milliseconds - a browser opens the share sheet only so long after
+// the click
+const shareImageWait = 300;
+
+
 /** The URL of the song format's documentation - Song Markdown's guide, which is picosong's */
 export const songFormatURL = 'https://craigahobbs.github.io/picosong/song-markdown/';
 
@@ -106,11 +111,11 @@ export const songFormatURL = 'https://craigahobbs.github.io/picosong/song-markdo
 // song. Its "errors" are the text of the errors of what wasn't loaded (to copy), "loaded" is the song or the album that
 // was loaded (its notice says where it is), "paste" is true if a model's reply is pasted by hand, "prompt" is the song
 // or the album whose prompt is shown, "notesOpen" is the album whose notes are shown whole, and "songsOpen" are the
-// albums whose songs the albums' details show.
+// albums whose songs the albums' details show. "shared" is the song of a share link - its notice plays it.
 function stateNew() {
     return {
         'notice': null, 'errors': null, 'confirm': null, 'albumEdit': false, 'songRename': false, 'kind': 'song', 'loaded': null,
-        'paste': false, 'prompt': null, 'notesOpen': null, 'songsOpen': []
+        'shared': null, 'paste': false, 'prompt': null, 'notesOpen': null, 'songsOpen': []
     };
 }
 
@@ -139,6 +144,8 @@ function stateNew() {
  * @property {Object} inputs - What's typed, by the input's ID
  * @property {boolean} seeking - If true, the seek bar is being moved - the song's time doesn't move it
  * @property {Map} images - The promises of the artworks' images' URLs, by the artwork's JSON
+ * @property {?Object} sharedSong - The song of a share link that was loaded - its album's view, which is shown next,
+ *     says that it was shared
  */
 export class Plunk {
     /**
@@ -163,6 +170,7 @@ export class Plunk {
         this.inputs = {};
         this.seeking = false;
         this.images = new Map();
+        this.sharedSong = null;
         this.output = new Output(window);
         this.sounds = new Sounds(window, this.output);
         this.loading = null;
@@ -270,11 +278,20 @@ export class Plunk {
         }
     }
 
-    // Get the promise of the URL of a song's artwork's image - an artwork's image is made once. A song that has no
-    // artwork has its album's - and an album that has none has a record on a sleeve, of its title's colors.
+    // Get the promise of the URL of a song's artwork's image. A song that has no artwork has its album's - and an album
+    // that has none has a record on a sleeve, of its title's colors.
     songImage(song) {
         const {album} = this.library.songEntry(song);
-        const artwork = songArtwork(song, album);
+        return this.artworkPNG(songArtwork(song, album));
+    }
+
+    /**
+     * Get the promise of the URL of an artwork's image (a PNG data URL) - an artwork's image is made once
+     *
+     * @param {Object} artwork - The artwork model
+     * @returns {Promise<?string>} The promise of the image's URL - null if the image can't be made
+     */
+    artworkPNG(artwork) {
         const key = JSON.stringify(artwork);
         if (!this.images.has(key)) {
             this.images.set(key, artworkImage(this.window, artwork));
@@ -289,10 +306,17 @@ export class Plunk {
         this.state = {...stateNew(), 'notice': this.isSite ? this.state.notice : null};
         this.inputs = {};
 
-        // An album's share link - its album is loaded
+        // The view of a shared song (see loadShared) says that it was shared
+        if (this.sharedSong !== null) {
+            this.state.shared = this.sharedSong;
+            this.state.notice = `\u201c${this.sharedSong.title}\u201d was shared with you - its album is in your library.`;
+            this.sharedSong = null;
+        }
+
+        // An album's or a song's share link - its album is loaded
         if ('url' in this.params && !this.isSite) {
             this.state.notice = 'Loading the shared album\u2026';
-            this.loadShared(this.params.url);
+            this.loadShared(this.params.url, this.params.track ?? null);
         }
         this.render();
     }
@@ -310,9 +334,10 @@ export class Plunk {
         this.render();
     }
 
-    // Show a notice (null for none) in place of the errors, and the notice of what was loaded, that were shown before it
+    // Show a notice (null for none) in place of the errors, and the notice of what was loaded or shared, that were shown
+    // before it
     notify(notice, changes = {}) {
-        this.setState({...changes, notice, 'errors': null, 'loaded': null});
+        this.setState({...changes, notice, 'errors': null, 'loaded': null, 'shared': null});
     }
 
     /**
@@ -532,21 +557,28 @@ export class Plunk {
     }
 
     /**
-     * An album's "Share" button's click handler - the album's share link (Plunk's URL, with the album's file's URL) is
-     * shared with the system's share sheet, with the album's title - a message's link preview is Plunk's page's, so the
-     * title is the message's text. Where there's no share sheet (or it fails), the title and the link are copied, and
-     * if they can't be copied, the notice has the link.
+     * A "Share" button's click handler - an album's or a song's. Its share link (Plunk's URL, with its album's file's
+     * URL - and a song's number in its album) is shared with the system's share sheet, with its title and its artwork's
+     * image - a message's link preview is Plunk's page's (the link's hash isn't the server's), so the title and the
+     * artwork are the message's. Where there's no share sheet (or it fails), the title and the link are copied, and if
+     * they can't be copied, the notice has the link.
      *
      * @async
      * @param {Object} album - The album model - it has a URL
+     * @param {?Object} [song = null] - The song model, if a song is shared - one of the album's songs
      */
-    async onShare(album) {
-        const {title} = album;
-        const link = `${this.appURL}${paramsHref({'url': album.url})}`;
+    async onShare(album, song = null) {
+        const track = song !== null ? album.songs.indexOf(song) + 1 : null;
+        const link = `${this.appURL}${paramsHref({'url': album.url, ...(track !== null ? {track} : {})})}`;
+        const title = song !== null ? song.title : album.title;
+        const text = song !== null ? `\u201c${song.title}\u201d from ${album.title}` : album.title;
         const {navigator} = this.window;
         if (typeof navigator.share === 'function') {
+            // A share of the artwork's image has the link in its text - a share sheet may drop a URL that's shared
+            // with a file
+            const files = await this.shareFiles(song !== null ? songArtwork(song, album) : albumArtwork(album), title);
             try {
-                await navigator.share({title, 'text': title, 'url': link});
+                await navigator.share(files !== null ? {files, 'text': `${text}\n${link}`} : {title, text, 'url': link});
                 return;
             } catch (error) {
                 // The share sheet was closed
@@ -555,22 +587,43 @@ export class Plunk {
                 }
             }
         }
-        if (await this.copy(`${title} - ${link}`)) {
-            this.notify(`Copied the share link of ${title} - whoever opens it has the album in their library.`);
+        const what = song !== null ? `the song ${title}` : title;
+        if (await this.copy(`${text} - ${link}`)) {
+            this.notify(`Copied the share link of ${what} - whoever opens it has ${song !== null ? 'its' : 'the'} album in their library.`);
         } else {
-            this.notify(`The share link of ${title}: ${link}`);
+            this.notify(`The share link of ${what}: ${link}`);
         }
+    }
+
+    // Get the files of a share - an artwork's image, if the share sheet shares an image, and the image is made in time
+    // (null if not)
+    async shareFiles(artwork, title) {
+        const {navigator, File} = this.window;
+        if (typeof navigator.canShare !== 'function') {
+            return null;
+        }
+        const wait = new Promise((resolve) => {
+            this.window.setTimeout(() => resolve(null), shareImageWait);
+        });
+        const imageURL = await Promise.race([this.artworkPNG(artwork), wait]);
+        if (imageURL === null) {
+            return null;
+        }
+        const bytes = Uint8Array.from(this.window.atob(imageURL.slice(imageURL.indexOf(',') + 1)), (char) => char.charCodeAt(0));
+        const files = [new File([bytes], `${fileName(title, 'artwork')}.png`, {'type': 'image/png'})];
+        return navigator.canShare({files}) ? files : null;
     }
 
     // Load a shared album - the album file at a URL (Song Markdown or JSON) is added to the library, if it has no album
     // of the URL, and its album's view is shown (in place of the share link's, so that going back doesn't load it
-    // again). An album's URL is the URL that it's loaded from - it's shared as it was.
-    async loadShared(url) {
-        const shown = () => this.window.location.hash === paramsHref({url});
+    // again). An album's URL is the URL that it's loaded from - it's shared as it was. A song's share link has its
+    // number in the album ("track") - the album's view shows the song, and its notice plays it.
+    async loadShared(url, track) {
+        const {hash} = this.window.location;
         let ixAlbum = this.library.albums.findIndex((entry) => entry.album.url === url);
         if (ixAlbum === -1) {
             const text = /^https?:\/\//.test(url) ? await this.fetchText(url) : null;
-            if (!shown()) {
+            if (this.window.location.hash !== hash) {
                 return;
             }
             const model = text !== null ? textModel(text) : null;
@@ -587,7 +640,13 @@ export class Plunk {
             this.library.addAlbum({...model.value, url});
             ixAlbum = this.library.albums.length - 1;
         }
-        this.window.location.replace(paramsHref({'view': 'album', 'album': ixAlbum}));
+
+        // A shared song is the album view's song, and the view's notice says that it was shared
+        const {album} = this.library.albums[ixAlbum];
+        const song = track !== null && track <= album.songs.length ? album.songs[track - 1] : null;
+        const ixSong = song !== null ? this.library.songs.findIndex((entry) => entry.song === song) : null;
+        this.sharedSong = song;
+        this.window.location.replace(paramsHref({'view': 'album', 'album': ixAlbum, ...(song !== null ? {'song': ixSong} : {})}));
     }
 
     /**
