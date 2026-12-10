@@ -73,6 +73,8 @@ test('siteFiles', () => {
         <meta charset="utf-8">
         <meta name="description" content="Songs of the &quot;sea&quot;.">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="icon" type="image/svg+xml" href="https://craigahobbs.github.io/plunk/favicon.svg">
+        <link rel="apple-touch-icon" href="https://craigahobbs.github.io/plunk/apple-touch-icon.png">
         <link rel="stylesheet" href="https://craigahobbs.github.io/plunk/app.css">
         <link rel="modulepreload" href="https://craigahobbs.github.io/plunk/app/app.js">
     </head>

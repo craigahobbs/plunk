@@ -128,6 +128,16 @@ function confirmElements(app, question) {
 }
 
 
+// Create the element model of an album's or a song's "Share" button - an album whose file is published (its URL) can be
+// shared, and its songs, but not an album's website's (see Plunk.onShare). It's null if it can't be shared.
+function shareElements(app, album, song = null) {
+    if (app.isSite || !('url' in album)) {
+        return null;
+    }
+    return buttonElements('Share', 'button button-small', () => app.onShare(album, song));
+}
+
+
 // Create a read-aloud button's element model - a speaker. It reads a title and its text aloud, or stops reading them.
 function speakElements(app, key, title, text) {
     const isReading = app.voice.key === key;
@@ -565,7 +575,7 @@ function songDetailElements(app, entry) {
         buttons = confirmElements(app, 'Delete the song?');
     } else {
         buttons = [
-            'url' in album ? buttonElements('Share', 'button button-small', () => app.onShare(album, song)) : null,
+            shareElements(app, album, song),
             buttonElements('Rename', 'button button-small', () => app.setState({'songRename': true})),
             buttonElements('Download', 'button button-small', () => app.onSave(song)),
             buttonElements('Delete', 'button button-small', () => app.setState({'confirm': song}))
@@ -664,7 +674,7 @@ export function albumElements(app, ixAlbum) {
         // can be downloaded as a website - and an album whose file is published (its URL) can be shared.
         const isUser = !builtin;
         const actions = [
-            'url' in album ? buttonElements('Share', 'button button-small', () => app.onShare(album)) : null,
+            shareElements(app, album),
             ...(isUser ? [
                 buttonElements('Edit', 'button button-small', () => app.setState({'albumEdit': true})),
                 buttonElements('Download', 'button button-small', () => app.onSave(album))
@@ -873,6 +883,9 @@ export function playingElements(app) {
     const ixAlbum = app.library.albums.findIndex((albumEntry) => albumEntry.album === entry.album);
     const isLoading = status === 'loading';
 
+    // The song can be shared, if its album's file is published
+    const share = shareElements(app, entry.album, song);
+
     // The queue - each song plays now, and can be moved up or down, or removed
     const upNext = queue.map((queued, ixQueue) => playingSongElements(app, queued, () => player.playQueued(ixQueue), {
         'html': 'div', 'attr': {'class': 'up-actions'}, 'elem': [
@@ -909,10 +922,7 @@ export function playingElements(app) {
                 ]},
                 {'html': 'div', 'attr': {'class': 'now-seek'}, 'elem': seekElements(app, 'player-seek', 'player-time')},
 
-                // The song can be shared, if its album's file is published - an album's website's can't
-                !app.isSite && 'url' in entry.album ? {'html': 'div', 'attr': {'class': 'row'}, 'elem': [
-                    buttonElements('Share', 'button button-small', () => app.onShare(entry.album, song))
-                ]} : null,
+                share !== null ? {'html': 'div', 'attr': {'class': 'row'}, 'elem': share} : null,
                 'description' in song ? {'html': 'p', 'attr': {'class': 'now-notes'}, 'elem': [
                     {'text': song.description},
                     speakElements(app, song, song.title, song.description)

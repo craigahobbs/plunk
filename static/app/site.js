@@ -60,6 +60,8 @@ export function siteFiles(album) {
         '        <meta charset="utf-8">',
         ...(description !== '' ? [`        <meta name="description" content="${description}">`] : []),
         '        <meta name="viewport" content="width=device-width, initial-scale=1">',
+        `        <link rel="icon" type="image/svg+xml" href="${siteURL}favicon.svg">`,
+        `        <link rel="apple-touch-icon" href="${siteURL}apple-touch-icon.png">`,
         `        <link rel="stylesheet" href="${siteURL}app.css">`,
         `        <link rel="modulepreload" href="${siteURL}app/app.js">`,
         '    </head>',
