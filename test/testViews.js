@@ -46,7 +46,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         ...Object.fromEntries(
             [
                 'setState', 'onInput', 'onSpeak', 'onPlayAll', 'onLoad', 'onSongSave', 'onDelete', 'onSave', 'onAlbumSave', 'onSite',
-                'onSeek', 'onErrors', 'onOriginal', 'onHref', 'onShare'
+                'onSeek', 'onErrors', 'onOriginal', 'onHref', 'onShare', 'onNoticeClose', 'onUpdateClose'
             ].map((name) => [name, record(name)])
         )
     };
@@ -149,6 +149,11 @@ test('noticeElements, loadElements', () => {
     assert.deepEqual(classTexts(albumNotice, 'notice'), ['Loaded the album My Songs. Play Open album']);
     click(albumNotice, 'button button-small', 'Play');
     assert.deepEqual(loaded.calls, [['player.playSongs', ['Three', 'Four']]]);
+
+    // ... its "Close" closes it
+    loaded.calls.length = 0;
+    click(albumNotice, 'notice-close', '');
+    assert.deepEqual(loaded.calls, [['onNoticeClose']]);
     assert.deepEqual(classHrefs(albumNotice, 'button button-small'), ['#album=1&view=album']);
 
     // What was loaded, and deleted since, isn't the library's - and there's no notice without a notice
@@ -166,7 +171,8 @@ test('noticeElements, loadElements', () => {
     const updateNotice = noticeElements(loaded);
     assert.deepEqual(classTexts(updateNotice, 'notice'), ['A new version of Plunk is ready. Reload']);
     click(updateNotice, 'button button-small', 'Reload');
-    assert.deepEqual(loaded.calls, [['update']]);
+    click(updateNotice, 'notice-close', '');
+    assert.deepEqual(loaded.calls, [['update'], ['onUpdateClose']]);
     loaded.update = null;
 
     // The "Load" button - a file input, and its label
@@ -485,9 +491,9 @@ test('albumElements, a user album', () => {
     const confirm = mockApp({'albums': [album], params});
     confirm.state.confirm = confirm.library.albums[1].album;
     const confirmElements = albumElements(confirm, 1);
-    assert.deepEqual(classTexts(confirmElements, 'album-actions'), ['EditDownloadDownload websiteDelete the album and its songs?YesNo']);
-    click(confirmElements, 'button button-small', 'Yes');
-    click(confirmElements, 'button button-small', 'No');
+    assert.deepEqual(classTexts(confirmElements, 'album-actions'), ['Delete this album and its songs?DeleteCancel']);
+    click(confirmElements, 'button button-small button-danger', 'Delete');
+    click(confirmElements, 'button button-small', 'Cancel');
     assert.deepEqual(confirm.calls, [['onDelete', true], ['onDelete', false]]);
 
     // The album's title and notes are being edited - what's typed is kept
@@ -554,9 +560,9 @@ test('albumElements, a user song', () => {
     const confirm = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 2}});
     confirm.state.confirm = confirm.library.songs[2].song;
     const confirmElements = albumElements(confirm, 1);
-    assert.deepEqual(classTexts(confirmElements, 'song-details'), ['Delete the song?YesNo']);
-    click(confirmElements, 'button button-small', 'Yes');
-    click(confirmElements, 'button button-small', 'No');
+    assert.deepEqual(classTexts(confirmElements, 'song-details'), ['Delete this song?DeleteCancel']);
+    click(confirmElements, 'button button-small button-danger', 'Delete');
+    click(confirmElements, 'button button-small', 'Cancel');
     assert.deepEqual(confirm.calls, [['onDelete', true], ['onDelete', false]]);
 });
 

@@ -118,13 +118,16 @@ export function inputElements(app, html, attr, initial) {
 }
 
 
-// A delete's confirmation - its question, and its "Yes" and "No" buttons
+// A delete's confirmation - its question, and its "Delete" and "Cancel" buttons, in place of the buttons that it was
+// one of
 function confirmElements(app, question) {
-    return [
-        {'html': 'span', 'elem': {'text': question}},
-        buttonElements('Yes', 'button button-small', () => app.onDelete(true)),
-        buttonElements('No', 'button button-small', () => app.onDelete(false))
-    ];
+    return {'html': 'div', 'attr': {'class': 'confirm'}, 'elem': [
+        {'html': 'span', 'attr': {'class': 'confirm-question'}, 'elem': {'text': question}},
+        {'html': 'span', 'attr': {'class': 'confirm-buttons'}, 'elem': [
+            buttonElements('Delete', 'button button-small button-danger', () => app.onDelete(true)),
+            buttonElements('Cancel', 'button button-small', () => app.onDelete(false))
+        ]}
+    ]};
 }
 
 
@@ -200,7 +203,7 @@ function loadedElements(app) {
  * Create the element models of a view's notice, if there is one. The notice of a file (or a reply) that isn't valid has
  * "Copy Errors" - its errors are copied, for the model that wrote it to correct. The notice of what was loaded says
  * where it is - a song is added to an album - and has its "Play" and "Open album". A new version of Plunk that's installed
- * has its notice, and its "Reload".
+ * has its notice, and its "Reload". A notice is closed by its "Close" - an X in its corner.
  *
  * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
@@ -210,11 +213,13 @@ export function noticeElements(app) {
     return [
         // A new version of Plunk is installed - it's the user's to reload to (a song may be playing)
         app.update !== null ? {'html': 'p', 'attr': {'class': 'notice'}, 'elem': [
+            iconElements('remove', 'Close', 'notice-close', () => app.onUpdateClose()),
             {'text': 'A new version of Plunk is ready. '},
             buttonElements('Reload', 'button button-small', () => app.update())
         ]} : null,
 
         notice !== null ? {'html': 'p', 'attr': {'class': 'notice'}, 'elem': [
+            iconElements('remove', 'Close', 'notice-close', () => app.onNoticeClose()),
             {'text': notice},
             app.state.errors !== null ? [
                 {'text': ' '},
@@ -574,7 +579,8 @@ function songDetailElements(app, entry) {
             buttonElements('Cancel', 'button button-small', () => app.setState({'songRename': false}))
         ];
     } else if (state.confirm === song) {
-        buttons = confirmElements(app, 'Delete the song?');
+        elements.push(confirmElements(app, 'Delete this song?'));
+        return elements;
     } else {
         buttons = [
             shareElements(app, album, song),
@@ -676,17 +682,14 @@ export function albumElements(app, ixAlbum) {
         // Playing the album comes first. The user's albums can be edited, saved to a file, and deleted, and any album
         // can be downloaded as a website - and an album whose file is published (its URL) can be shared.
         const isUser = !builtin;
-        const actions = [
+        const actions = isUser && state.confirm === album ? confirmElements(app, 'Delete this album and its songs?') : [
             shareElements(app, album),
             ...(isUser ? [
                 buttonElements('Edit', 'button button-small', () => app.setState({'albumEdit': true})),
                 buttonElements('Download', 'button button-small', () => app.onSave(album))
             ] : []),
             buttonElements('Download website', 'button button-small', () => app.onSite(album)),
-            ...(isUser && state.confirm === album ? confirmElements(app, 'Delete the album and its songs?') : []),
-            ...(isUser && state.confirm !== album ? [
-                buttonElements('Delete', 'button button-small', () => app.setState({'confirm': album}))
-            ] : [])
+            ...(isUser ? [buttonElements('Delete', 'button button-small', () => app.setState({'confirm': album}))] : [])
         ];
         info = [
             {'html': 'h2', 'attr': {'class': 'album-title'}, 'elem': {'text': album.title}},
@@ -705,8 +708,9 @@ export function albumElements(app, ixAlbum) {
         ];
     }
     return [
-        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('Close', 'button', paramsHref(listParams(app)))},
+        // The notice is first - its "Close" is its own, and the album's is the album's
         ...noticeElements(app),
+        {'html': 'div', 'attr': {'class': 'toolbar'}, 'elem': linkElements('Close', 'button', paramsHref(listParams(app)))},
         {'html': 'div', 'attr': {'class': 'album'}, 'elem': [
             artworkElements(albumArtwork(album), 'artwork album-artwork'),
             {'html': 'div', 'attr': {'class': 'album-info'}, 'elem': info}

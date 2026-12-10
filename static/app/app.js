@@ -339,6 +339,20 @@ export class Plunk {
         this.render();
     }
 
+    // A notice's "Close" click handler - the notice is gone. The player's error is the notice, if there's no other.
+    onNoticeClose() {
+        if (this.state.notice === null) {
+            this.player.error = null;
+        }
+        this.notify(null);
+    }
+
+    // The new version's notice's "Close" click handler - the notice is gone, until the page is loaded again
+    onUpdateClose() {
+        this.update = null;
+        this.render();
+    }
+
     // Show a notice (null for none) in place of the errors, and the notice of what was loaded, that were shown before it
     notify(notice, changes = {}) {
         this.setState({...changes, notice, 'errors': null, 'loaded': null});

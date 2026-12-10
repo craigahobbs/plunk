@@ -204,6 +204,9 @@ all works offline but a shared album's file (another site's) and the model that 
 - The view is the URL's (`static/app/params.js`) - links are plain links, and the browser's back button works. A view's
   state that isn't the URL's (a delete to confirm, a title being edited, a notice) is `Plunk.state`, and a navigation
   clears it.
+- A notice (`noticeElements`) has its "Close" - an X in its top right corner - and it's a view's first element where
+  the view has a "Close" of its own (the album view's), so that the two aren't taken for each other. A delete is
+  confirmed in place of the buttons that it was one of (`confirmElements` - its question, "Delete", and "Cancel").
 - The create view's prompts are written from the styles' guides, which are fetched when the application starts - the
   application has the view (and its tab) only if they're fetched. An album's website doesn't have it.
 - The layout is the stylesheet's (`static/app.css`) - the page fits a narrow window (a phone) with media queries and

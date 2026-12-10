@@ -727,11 +727,11 @@ test('Plunk, edit and delete', async () => {
 
     // Delete a song - it's confirmed first
     clickText(document, '.song-details .button', 'Delete');
-    clickText(document, '.song-details .button', 'No');
+    clickText(document, '.song-details .button', 'Cancel');
     assert.equal(app.library.songs.length, 4);
     assert.equal(app.state.confirm, null);
     clickText(document, '.song-details .button', 'Delete');
-    clickText(document, '.song-details .button', 'Yes');
+    clickText(document, '.song-details .button', 'Delete');
     await settled();
     assert.deepEqual(app.library.songs.map((entry) => entry.song.title), ['One', 'Two', 'Four']);
     assert.equal(window.location.hash, '#album=1&view=album');
@@ -739,7 +739,7 @@ test('Plunk, edit and delete', async () => {
 
     // Delete an album - its view is the library
     clickText(document, '.album-actions .button', 'Delete');
-    clickText(document, '.album-actions .button', 'Yes');
+    clickText(document, '.album-actions .button', 'Delete');
     await settled();
     assert.equal(app.library.albums.length, 1);
     assert.equal(window.location.hash, '');
@@ -768,6 +768,11 @@ test('Plunk, offline', async () => {
     assert.equal(selectText(document, '.notice'), 'A new version of Plunk is ready. Reload');
     clickText(document, '.notice .button', 'Reload');
     assert.deepEqual(calls.slice(1), [['addEventListener', 'controllerchange'], ['postMessage', 'update']]);
+
+    // ... and its "Close" closes it
+    document.querySelector('.notice-close').click();
+    assert.equal(app.update, null);
+    assert.equal(document.querySelector('.notice'), null);
 });
 
 
@@ -783,6 +788,16 @@ test('Plunk, a shared album', async () => {
         selectText(document, '.notice'),
         'Copied the link to Shared - whoever opens it has the album in their library.'
     );
+
+    // The notice's "Close" closes it - and the player's error, which is the notice if there's no other
+    document.querySelector('.notice-close').click();
+    assert.equal(document.querySelector('.notice'), null);
+    app.player.error = 'A song can\'t be played';
+    app.render();
+    assert.equal(selectText(document, '.notice'), 'A song can\'t be played');
+    document.querySelector('.notice-close').click();
+    assert.equal(app.player.error, null);
+    assert.equal(document.querySelector('.notice'), null);
 
     // A link that can't be copied is the notice's
     const noClipboard = await mockApp({'hash': '#view=album&album=0', 'albums': [shared]});
