@@ -747,6 +747,30 @@ test('Plunk, edit and delete', async () => {
 });
 
 
+test('Plunk, offline', async () => {
+    // Plunk's service worker is registered - a new version that's installed is said, and the page reloads to it
+    const calls = [];
+    const registration = {
+        'waiting': {'postMessage': (message) => calls.push(['postMessage', message])},
+        'addEventListener': () => null
+    };
+    const serviceWorker = {
+        'controller': {},
+        'addEventListener': (type) => calls.push(['addEventListener', type]),
+        'register': (url, options) => {
+            calls.push(['register', url, options]);
+            return Promise.resolve(registration);
+        }
+    };
+    const {app, document} = await mockApp({serviceWorker});
+    await settled();
+    assert.deepEqual(calls, [['register', new URL('sw.js', app.appURL).href, {'updateViaCache': 'none'}]]);
+    assert.equal(selectText(document, '.notice'), 'A new version of Plunk is ready. Reload');
+    clickText(document, '.notice .button', 'Reload');
+    assert.deepEqual(calls.slice(1), [['addEventListener', 'controllerchange'], ['postMessage', 'update']]);
+});
+
+
 test('Plunk, a shared album', async () => {
     // An album whose file is published (its URL) has its "Share" - where there's no share sheet, its title and its share
     // link are copied
@@ -839,8 +863,8 @@ test('Plunk, a shared song', async () => {
     const pngBytes = [137, 80, 78, 71];
     const pngURL = `data:image/png;base64,${btoa(String.fromCharCode(...pngBytes))}`;
     const made = [];
-    sheet.app.artworkPNG = (artwork) => {
-        made.push(artwork);
+    sheet.app.artworkPNG = (artwork, size) => {
+        made.push([artwork, size]);
         return Promise.resolve(pngURL);
     };
     sheets.length = 0;
@@ -852,7 +876,7 @@ test('Plunk, a shared song', async () => {
     assert.equal(text, `\u201cTwo\u201d from Shared\n${sheet.app.appURL}${link}`);
     assert.deepEqual(files.map((file) => [file.name, file.type]), [['two.png', 'image/png']]);
     assert.deepEqual([...new Uint8Array(await files[0].arrayBuffer())], pngBytes);
-    assert.equal(made.length, 1);
+    assert.deepEqual(made.map(([, size]) => size), [160]);
 
     // A share sheet that doesn't share an image has no image - it isn't made
     const albumShare = async () => {
@@ -883,6 +907,7 @@ test('Plunk, a shared song', async () => {
     const images = await mockApp();
     const artwork = testArtwork();
     assert.equal(images.app.artworkPNG(artwork), images.app.artworkPNG(structuredClone(artwork)));
+    assert.notEqual(images.app.artworkPNG(artwork), images.app.artworkPNG(artwork, 160));
     assert.equal(await images.app.artworkPNG(artwork), null);
 });
 

@@ -69,3 +69,16 @@ app: build/npm.build
 			-e "s/import\('([^\.])/import('..\/\1/" $$FILE > $$FILE.tmp && \
 		mv $$FILE.tmp $$FILE; \
 	done
+
+    # The service worker's files - what the application loads: its files, and its packages' libraries and data (not
+    # their documentation, nor the link card, which a link's preview loads) - and its version, their checksum. A deploy
+    # that changes a file is a new version, which a browser installs.
+	cd build/app && \
+		FILES=`find . -type f ! -name sw.js | sed 's|^\./||' | \
+			grep -v -E '^(plunk-card\.png|[^/]+/(LICENSE|README\.md|SKILL\.md|package\.json|bin/.*))$$' | sort` && \
+		echo "$$FILES" | awk 'BEGIN { printf "[" } { printf "%s\"%s\"", (NR > 1 ? ", " : ""), $$0 } END { print "]" }' \
+			> precache.json && \
+		VERSION=`cat $$FILES | cksum | cut -d ' ' -f 1` && \
+		sed -e "s/^const version = 'development';$$/const version = '$$VERSION';/" sw.js > sw.js.tmp && \
+		mv sw.js.tmp sw.js && \
+		grep -q "^const version = '$$VERSION';$$" sw.js

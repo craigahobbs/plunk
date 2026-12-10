@@ -104,6 +104,11 @@ test('artworkImage', async () => {
         ['toDataURL', 512, 512, 'image/png']
     ]);
 
+    // An image of a size
+    const small = mockWindow(true, true);
+    assert.equal(await artworkImage(small, testArtwork(), 160), 'data:image/png;base64,AAAA');
+    assert.deepEqual(small.calls.slice(1), [['drawImage', '2d', 0, 0, 160, 160], ['toDataURL', 160, 160, 'image/png']]);
+
     // The image can't be made
     assert.equal(await artworkImage(mockWindow(false, true), testArtwork()), null);
     assert.equal(await artworkImage(mockWindow(true, false), testArtwork()), null);

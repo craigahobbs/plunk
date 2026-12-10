@@ -18,6 +18,7 @@ function mockApp({albums = [], state = {}, inputs = {}} = {}) {
         'library': new Library(testStorage({'plunk.albums': JSON.stringify(albums)}), testAlbum('Originals', 'One', 'Two')),
         'state': {'notice': null, 'errors': null, 'kind': 'song', 'loaded': null, 'shared': null, 'paste': false, ...state},
         'player': {'error': null, 'play': record('player.play'), 'playSongs': record('player.playSongs')},
+        'update': null,
         'input': (id, value) => inputs[id] ?? value,
         ...Object.fromEntries(
             ['onInput', 'onKind', 'onPrompt', 'onPaste', 'onPasted', 'onLoad', 'onErrors'].map((name) => [name, record(name)])

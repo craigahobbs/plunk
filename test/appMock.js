@@ -38,11 +38,13 @@ export function settled() {
  *     that's written is added. A window that has none has no clipboard.
  * @param {?function} [options.share = null] - The navigator's share function (the system's share sheet). A window
  *     that has none has no share sheet.
+ * @param {?Object} [options.serviceWorker = null] - The navigator's service worker container. A window that has none
+ *     has no service worker.
  * @returns {Window}
  */
 function mockAppWindow({
     hash = '', albums = null, resources = {}, originals = [testAlbum('Originals', 'One', 'Two')], clipboard = null,
-    share = null
+    share = null, serviceWorker = null
 } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><html><head><title>Loading</title></head><body></body></html>', {
         'url': `http://localhost:8080/index.html${hash}`,
@@ -109,9 +111,12 @@ function mockAppWindow({
         }});
     }
 
-    // The share sheet
+    // The share sheet, and the service worker container
     if (share !== null) {
         Object.defineProperty(window.navigator, 'share', {'value': share});
+    }
+    if (serviceWorker !== null) {
+        Object.defineProperty(window.navigator, 'serviceWorker', {'value': serviceWorker});
     }
     return window;
 }

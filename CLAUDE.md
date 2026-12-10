@@ -79,6 +79,8 @@ The application, `static/app/`:
 - `static/app/elements.js` - the element model renderer (`renderElements`) - a view is a function that returns element
   models
 - `static/app/params.js` - the URL parameters
+- `static/app/offline.js` - the service worker's registration (`offlineRegister`), and a new version's update (see
+  "Offline")
 - `static/app/views.js` - the library view (its tabs - "My Library", the user's albums, and "Plunk Originals"), the
   Plunk Originals' views, the album view (its "Close" is back to the library, as it was shown), the Now Playing view
   ("Playing" - the playing song, its controls, and its description, "Up next" - the queue, whose songs play now, move,
@@ -92,8 +94,9 @@ The application, `static/app/`:
 - `static/app/viewCreate.js` - the create view: a song or an album is described, its prompt is copied, and the model's
   reply is pasted and loaded
 
-`static/` also has the page (`index.html`), the stylesheet (`app.css`), and the data that's fetched (the Plunk Originals,
-`data/originals/*.md` - the style guides are fetched from picosong's package, `picosong/styles.json`).
+`static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the Plunk Originals,
+`data/originals/*.md` - the style guides are fetched from picosong's package, `picosong/styles.json`), the service
+worker (`sw.js`), the application's manifest (`manifest.webmanifest`), and the icons and the link card's image.
 
 Tests use `node --test`, and are in `test/`, with `windowMock.js` (the media element, workers, object URLs, intervals,
 and the Media Session), `appMock.js` (a jsdom window with them all, a clipboard, and a running application),
@@ -171,6 +174,28 @@ audio worklet, so a rendering in the tests is one block (the fallback).
 - Not verifiable here: the lock screen and background play on a phone, and the media keys on a desktop - try them on a
   device, from the published site (https), after changing the output.
 
+### Offline
+
+Plunk installs as an application (its manifest) and runs offline - its service worker (`static/sw.js`) stores its files
+when it's installed, and answers Plunk's requests from them (Plunk's page, with or without a query, is its
+`index.html`). Everything that Plunk loads is its own origin's - its instruments and the voice's models too - so it
+all works offline but a shared album's file (another site's) and the model that writes songs.
+
+- The service worker is a classic script, not a module (a module service worker isn't every browser's), so it has no
+  imports. Its test runs it as a module, with a mock `self`.
+- `make app` writes its list of files (`build/app/precache.json` - every published file but the packages'
+  documentation and the link card) and its version (the files' checksum, in place of `sw.js`'s
+  `const version = 'development';` - a test checks that line). A file that the application loads is listed without
+  anything more - one that it doesn't load (documentation) should be excluded there.
+- A deploy that changes a file is a new version, which a browser installs beside the version that controls the page.
+  The page says so ("A new version of Plunk is ready", `Plunk.update`), and its "Reload" has the new version take
+  control (`skipWaiting`) and reloads the page - a page never has one version's files and another's (the application's
+  modules and the libraries' lazy imports must match). A page that's shown again looks for a new version.
+- An album's website doesn't register it - its files are Plunk's, from another origin.
+- On iOS, the installed application (a home screen's) has storage of its own - not Safari's library.
+- `static/` has no list of files, so served as it is, the service worker isn't installed - `make run` serves the
+  built application, which has one.
+
 ### The page
 
 - A view is a function of the application's state that returns element models (`static/app/elements.js`) - it's rendered
@@ -233,7 +258,7 @@ song-writing skill (its `SKILL.md`).
   Playing view). A share link (`Plunk.shareLink`) is Plunk's URL with the file's (`#url=...`), and a song's has its
   title (`&title=...` - not its number: the sharer's copy of the album may not be its file's, if a song was deleted
   from it). It's shared with the system's share sheet (`navigator.share`), with the title as its text and the
-  artwork's image as a file (if the sheet shares files, and the image is made in time - a browser opens the sheet only
+  artwork's image as a file (a small one - `shareImageSize` - so that a message shows a thumbnail, not a photo) (if the sheet shares files, and the image is made in time - a browser opens the sheet only
   so long after the click): a message's link preview is Plunk's page's - the hash isn't sent to the server, so no
   album has a card of its own - and the title and the artwork must be the message's. The page's card (`og:` tags in
   `static/index.html`, and `static/plunk-card.png`) is Plunk's logo. Its icon (`static/favicon.svg`, and its PNGs) is

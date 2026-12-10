@@ -41,6 +41,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
             ...player
         },
         'voice': {'key': null},
+        'update': null,
         'input': (id, value) => `${value}!`,
         ...Object.fromEntries(
             [
@@ -158,6 +159,15 @@ test('noticeElements, loadElements', () => {
     assert.deepEqual(classTexts(noticeElements(loaded), 'notice'), ['Loaded the song Four.']);
     loaded.state.notice = null;
     assert.deepEqual(noticeElements(loaded), []);
+
+    // The notice of a new version of Plunk reloads to it
+    loaded.calls.length = 0;
+    loaded.update = () => loaded.calls.push(['update']);
+    const updateNotice = noticeElements(loaded);
+    assert.deepEqual(classTexts(updateNotice, 'notice'), ['A new version of Plunk is ready. Reload']);
+    click(updateNotice, 'button button-small', 'Reload');
+    assert.deepEqual(loaded.calls, [['update']]);
+    loaded.update = null;
 
     // The notice of a song that was shared plays it
     loaded.calls.length = 0;

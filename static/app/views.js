@@ -200,7 +200,7 @@ function loadedElements(app) {
  * Create the element models of a view's notice, if there is one. The notice of a file (or a reply) that isn't valid has
  * "Copy Errors" - its errors are copied, for the model that wrote it to correct. The notice of what was loaded says
  * where it is - a song is added to an album - and has its "Play" and "Open album". The notice of a song that was shared
- * has its "Play".
+ * has its "Play". A new version of Plunk that's installed has its notice, and its "Reload".
  *
  * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
@@ -208,6 +208,12 @@ function loadedElements(app) {
 export function noticeElements(app) {
     const notice = app.state.notice ?? app.player.error;
     return [
+        // A new version of Plunk is installed - it's the user's to reload to (a song may be playing)
+        app.update !== null ? {'html': 'p', 'attr': {'class': 'notice'}, 'elem': [
+            {'text': 'A new version of Plunk is ready. '},
+            buttonElements('Reload', 'button button-small', () => app.update())
+        ]} : null,
+
         notice !== null ? {'html': 'p', 'attr': {'class': 'notice'}, 'elem': [
             {'text': notice},
             app.state.errors !== null ? [
