@@ -219,6 +219,30 @@ export class Player {
     }
 
     /**
+     * Cue a song - it's the player's song, paused at its start, for a click to play (a share link's song - a browser
+     * starts audio only at a click). The queue is as it was. A song that's the player's already is as it was, too.
+     *
+     * @param {Object} song - The song model
+     */
+    cue(song) {
+        if (this.song === song) {
+            return;
+        }
+        if (this.song !== null) {
+            this.history.push(this.song);
+        }
+        this.stopPlayback();
+        this.song = song;
+        this.error = null;
+        this.progress = 0;
+        this.offset = 0;
+        this.status = 'paused';
+        this.output.release('music');
+        this.updateSession();
+        this.changed();
+    }
+
+    /**
      * Play songs now, in order - they replace the queue
      *
      * @param {Object[]} songs - The song models

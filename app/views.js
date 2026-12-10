@@ -199,8 +199,8 @@ function loadedElements(app) {
 /**
  * Create the element models of a view's notice, if there is one. The notice of a file (or a reply) that isn't valid has
  * "Copy Errors" - its errors are copied, for the model that wrote it to correct. The notice of what was loaded says
- * where it is - a song is added to an album - and has its "Play" and "Open album". The notice of a song that was shared
- * has its "Play". A new version of Plunk that's installed has its notice, and its "Reload".
+ * where it is - a song is added to an album - and has its "Play" and "Open album". A new version of Plunk that's installed
+ * has its notice, and its "Reload".
  *
  * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
@@ -220,11 +220,7 @@ export function noticeElements(app) {
                 {'text': ' '},
                 buttonElements('Copy Errors', 'button button-small', () => app.onErrors())
             ] : null,
-            loadedElements(app),
-            app.state.shared !== null ? [
-                {'text': ' '},
-                buttonElements('Play', 'button button-small', () => app.player.play(app.state.shared))
-            ] : null
+            loadedElements(app)
         ]} : null,
 
         // The user's albums can't be stored - it's said for as long as they can't
