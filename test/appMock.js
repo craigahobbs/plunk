@@ -36,10 +36,13 @@ export function settled() {
  *     (the others aren't found)
  * @param {?string[]} [options.clipboard = null] - The clipboard's texts - the last is the text that's read, and a text
  *     that's written is added. A window that has none has no clipboard.
+ * @param {?function} [options.share = null] - The navigator's share function (the system's share sheet). A window
+ *     that has none has no share sheet.
  * @returns {Window}
  */
 function mockAppWindow({
-    hash = '', albums = null, resources = {}, originals = [testAlbum('Originals', 'One', 'Two')], clipboard = null
+    hash = '', albums = null, resources = {}, originals = [testAlbum('Originals', 'One', 'Two')], clipboard = null,
+    share = null
 } = {}) {
     const dom = new JSDOM('<!DOCTYPE html><html><head><title>Loading</title></head><body></body></html>', {
         'url': `http://localhost:8080/index.html${hash}`,
@@ -104,6 +107,11 @@ function mockAppWindow({
             'readText': () => Promise.resolve(clipboard.at(-1)),
             'writeText': (text) => Promise.resolve(clipboard.push(text))
         }});
+    }
+
+    // The share sheet
+    if (share !== null) {
+        Object.defineProperty(window.navigator, 'share', {'value': share});
     }
     return window;
 }

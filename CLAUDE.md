@@ -229,8 +229,10 @@ song-writing skill (its `SKILL.md`).
 - A reply that isn't valid isn't loaded, and all of its errors are said - "Copy Errors" copies them as a request to
   correct them, to paste back into the chat. The correction is a copy and a paste, too.
 - An album whose file is published - its `url`, a Song Markdown or JSON file's, set in the album's edit (an original's
-  copy has its original's file's) - has a "Share" button, which copies its share link: Plunk's URL with the file's
-  (`#url=...`). Opening one loads the file into the library (`Plunk.loadShared` - not again, if the library has an
+  copy has its original's file's) - has a "Share" button, which shares its share link: Plunk's URL with the file's
+  (`#url=...`). It's shared with the system's share sheet (`navigator.share`), with the album's title as its text -
+  a message's link preview is Plunk's page's (the hash isn't sent to the server), so the title must be the message's.
+  Where there's no share sheet, the title and the link are copied. Opening one loads the file into the library (`Plunk.loadShared` - not again, if the library has an
   album of its URL) and shows its album; the file's host must serve it with CORS (GitHub's raw files and Pages do). An
   album without a URL has no share link - its album would have to be in the link.
 - The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old

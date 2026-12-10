@@ -748,17 +748,42 @@ test('Plunk, edit and delete', async () => {
 
 
 test('Plunk, a shared album', async () => {
-    // An album whose file is published (its URL) has its "Share" - its share link is copied
+    // An album whose file is published (its URL) has its "Share" - where there's no share sheet, its title and its share
+    // link are copied
     const shared = {...testAlbum('Shared', 'One'), 'url': 'https://example.com/shared.md'};
     const clipboard = [];
     const {app, window, document} = await mockApp({'hash': '#view=album&album=0', 'albums': [shared], clipboard});
     clickText(document, '.album-actions .button', 'Share');
     await settled();
-    assert.deepEqual(clipboard, [`${app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`]);
+    assert.deepEqual(clipboard, [`Shared - ${app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`]);
     assert.equal(
         selectText(document, '.notice'),
         'Copied the share link of Shared - whoever opens it has the album in their library.'
     );
+
+    // The share sheet shares the album's title and its share link - and nothing is copied
+    const sheets = [];
+    const sheet = await mockApp({'hash': '#view=album&album=0', 'albums': [shared], 'clipboard': [], 'share': (data) => {
+        sheets.push(data);
+        return Promise.resolve();
+    }});
+    clickText(sheet.document, '.album-actions .button', 'Share');
+    await settled();
+    const sheetLink = `${sheet.app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`;
+    assert.deepEqual(sheets, [{'title': 'Shared', 'text': 'Shared', 'url': sheetLink}]);
+    assert.equal(sheet.document.querySelector('.notice'), null);
+
+    // A share sheet that's closed does nothing; one that fails copies the link
+    for (const [name, isCopied] of [['AbortError', false], ['NotAllowedError', true]]) {
+        const sheetClipboard = [];
+        const failed = await mockApp({
+            'hash': '#view=album&album=0', 'albums': [shared], 'clipboard': sheetClipboard,
+            'share': () => Promise.reject(new DOMException('Not shared', name))
+        });
+        clickText(failed.document, '.album-actions .button', 'Share');
+        await settled();
+        assert.deepEqual(sheetClipboard, isCopied ? [`Shared - ${failed.app.appURL}#url=https%3A%2F%2Fexample.com%2Fshared.md`] : []);
+    }
 
     // A link that can't be copied is the notice's
     const noClipboard = await mockApp({'hash': '#view=album&album=0', 'albums': [shared]});

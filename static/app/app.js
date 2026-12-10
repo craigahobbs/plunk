@@ -533,17 +533,32 @@ export class Plunk {
 
     /**
      * An album's "Share" button's click handler - the album's share link (Plunk's URL, with the album's file's URL) is
-     * copied. If it can't be copied, the notice has it.
+     * shared with the system's share sheet, with the album's title - a message's link preview is Plunk's page's, so the
+     * title is the message's text. Where there's no share sheet (or it fails), the title and the link are copied, and
+     * if they can't be copied, the notice has the link.
      *
      * @async
      * @param {Object} album - The album model - it has a URL
      */
     async onShare(album) {
+        const {title} = album;
         const link = `${this.appURL}${paramsHref({'url': album.url})}`;
-        if (await this.copy(link)) {
-            this.notify(`Copied the share link of ${album.title} - whoever opens it has the album in their library.`);
+        const {navigator} = this.window;
+        if (typeof navigator.share === 'function') {
+            try {
+                await navigator.share({title, 'text': title, 'url': link});
+                return;
+            } catch (error) {
+                // The share sheet was closed
+                if (error.name === 'AbortError') {
+                    return;
+                }
+            }
+        }
+        if (await this.copy(`${title} - ${link}`)) {
+            this.notify(`Copied the share link of ${title} - whoever opens it has the album in their library.`);
         } else {
-            this.notify(`The share link of ${album.title}: ${link}`);
+            this.notify(`The share link of ${title}: ${link}`);
         }
     }
 
