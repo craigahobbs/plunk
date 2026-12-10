@@ -477,6 +477,12 @@ test('albumElements, a user album', () => {
     assert.deepEqual(classTexts(elements, 'song-actions'), ['PlayQueueMore', 'PlayQueueMore']);
     assert.equal(findElements(elements, 'class', 'made').length, 0);
 
+    // A song's title plays it
+    app.calls.length = 0;
+    const [, four] = app.library.albums[1].album.songs;
+    findElements(elements, 'class', 'song-title')[1].on.click();
+    assert.deepEqual(app.calls, [['player.play', four]]);
+
     // An album that has no songs and no notes - and that no model wrote
     const empty = mockApp({'albums': [{'title': 'Empty', 'notes': '', 'songs': []}], params});
     const emptyElements = albumElements(empty, 1);

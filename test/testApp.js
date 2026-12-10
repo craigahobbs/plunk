@@ -863,8 +863,8 @@ test('Plunk, a shared song', async () => {
     const pngBytes = [137, 80, 78, 71];
     const pngURL = `data:image/png;base64,${btoa(String.fromCharCode(...pngBytes))}`;
     const made = [];
-    sheet.app.artworkPNG = (artwork, size) => {
-        made.push([artwork, size]);
+    sheet.app.shareImage = (album, song) => {
+        made.push([album.title, song.title]);
         return Promise.resolve(pngURL);
     };
     sheets.length = 0;
@@ -876,7 +876,7 @@ test('Plunk, a shared song', async () => {
     assert.equal(text, `\u201cTwo\u201d from Shared\n${sheet.app.appURL}${link}`);
     assert.deepEqual(files.map((file) => [file.name, file.type]), [['two.png', 'image/png']]);
     assert.deepEqual([...new Uint8Array(await files[0].arrayBuffer())], pngBytes);
-    assert.deepEqual(made.map(([, size]) => size), [160]);
+    assert.deepEqual(made, [['Shared', 'Two']]);
 
     // A share sheet that doesn't share an image has no image - it isn't made
     const albumShare = async () => {
@@ -893,9 +893,9 @@ test('Plunk, a shared song', async () => {
 
     // An image that isn't made, or isn't made in time, isn't shared
     canShareImages = true;
-    sheet.app.artworkPNG = () => Promise.resolve(null);
+    sheet.app.shareImage = () => Promise.resolve(null);
     assert.deepEqual(await albumShare(), [['title', 'text', 'url']]);
-    sheet.app.artworkPNG = () => new Promise(() => {
+    sheet.app.shareImage = () => new Promise(() => {
         // The image is never made
     });
     assert.deepEqual(await albumShare(), []);
@@ -903,12 +903,11 @@ test('Plunk, a shared song', async () => {
     await settled();
     assert.deepEqual(sheets.map((data) => Object.keys(data)), [['title', 'text', 'url']]);
 
-    // An artwork's image is made once
-    const images = await mockApp();
-    const artwork = testArtwork();
-    assert.equal(images.app.artworkPNG(artwork), images.app.artworkPNG(structuredClone(artwork)));
-    assert.notEqual(images.app.artworkPNG(artwork), images.app.artworkPNG(artwork, 160));
-    assert.equal(await images.app.artworkPNG(artwork), null);
+    // A share's image is its card - the song's, or the album's (the mock window's images aren't made)
+    const images = await mockApp({'albums': [shared]});
+    const [{'album': imageAlbum}] = images.app.library.albums;
+    assert.equal(await images.app.shareImage(imageAlbum, imageAlbum.songs[1]), null);
+    assert.equal(await images.app.shareImage(imageAlbum, null), null);
 });
 
 

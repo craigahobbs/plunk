@@ -592,8 +592,8 @@ function songDetailElements(app, entry) {
 }
 
 
-// Create the element models of an album's songs - each is a row that wraps: its number, its artwork, and its title,
-// and then its genre, its time, and its buttons. An album's website shows each song's description (it's read-only -
+// Create the element models of an album's songs - each is a row that wraps: its number, its artwork, and its title
+// (which plays it), and then its genre, its time, and its buttons. An album's website shows each song's description (it's read-only -
 // there's nothing more to open).
 function songsElements(app, albumEntry, ixAlbum) {
     const {album, builtin} = albumEntry;
@@ -612,9 +612,10 @@ function songsElements(app, albumEntry, ixAlbum) {
                 {'html': 'div', 'attr': {'class': 'song-number'}, 'elem': {'text': String(entry.number)}},
                 artworkElements(songArtwork(song, album), 'artwork row-artwork'),
                 {
-                    'html': 'div',
-                    'attr': {'class': app.player.song === song ? 'song-title playing' : 'song-title'},
-                    'elem': {'text': song.title}
+                    'html': 'button',
+                    'attr': {'type': 'button', 'class': app.player.song === song ? 'song-title playing' : 'song-title'},
+                    'elem': {'text': song.title},
+                    'on': {'click': () => app.player.play(song)}
                 }
             ]},
             {'html': 'div', 'attr': {'class': 'song-meta'}, 'elem': [

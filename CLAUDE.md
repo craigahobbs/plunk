@@ -258,7 +258,9 @@ song-writing skill (its `SKILL.md`).
   Playing view). A share link (`Plunk.shareLink`) is Plunk's URL with the file's (`#url=...`), and a song's has its
   title (`&title=...` - not its number: the sharer's copy of the album may not be its file's, if a song was deleted
   from it). It's shared with the system's share sheet (`navigator.share`), with the title as its text and the
-  artwork's image as a file (a small one - `shareImageSize` - so that a message shows a thumbnail, not a photo) (if the sheet shares files, and the image is made in time - a browser opens the sheet only
+  card as an image file (`Plunk.shareImage` - its artwork, with its title and its subtitle beside it, in a wide, short
+  image, `artworkCard`: a message shows an image as wide as its bubble, whatever its size, so a square image is a
+  photo) (if the sheet shares files, and the image is made in time - a browser opens the sheet only
   so long after the click): a message's link preview is Plunk's page's - the hash isn't sent to the server, so no
   album has a card of its own - and the title and the artwork must be the message's. The page's card (`og:` tags in
   `static/index.html`, and `static/plunk-card.png`) is Plunk's logo. Its icon (`static/favicon.svg`, and its PNGs) is
