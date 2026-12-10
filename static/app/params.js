@@ -40,6 +40,9 @@ struct PlunkParams
     # album of its URL), and its album's view is shown.
     optional string(len > 0, len <= 1000) url
 
+    # The number of a shared song in its album (1 is the first) - a song's share link. The album's view shows the song.
+    optional int(>= 1) track
+
 # A layout of albums
 enum Layout
     cards

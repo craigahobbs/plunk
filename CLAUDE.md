@@ -229,12 +229,17 @@ song-writing skill (its `SKILL.md`).
 - A reply that isn't valid isn't loaded, and all of its errors are said - "Copy Errors" copies them as a request to
   correct them, to paste back into the chat. The correction is a copy and a paste, too.
 - An album whose file is published - its `url`, a Song Markdown or JSON file's, set in the album's edit (an original's
-  copy has its original's file's) - has a "Share" button, which shares its share link: Plunk's URL with the file's
-  (`#url=...`). It's shared with the system's share sheet (`navigator.share`), with the album's title as its text -
-  a message's link preview is Plunk's page's (the hash isn't sent to the server), so the title must be the message's.
-  Where there's no share sheet, the title and the link are copied. Opening one loads the file into the library (`Plunk.loadShared` - not again, if the library has an
-  album of its URL) and shows its album; the file's host must serve it with CORS (GitHub's raw files and Pages do). An
-  album without a URL has no share link - its album would have to be in the link.
+  copy has its original's file's) - has a "Share" button, and so do its songs (in a song's details, and in the Now
+  Playing view). A share link is Plunk's URL with the file's (`#url=...`), and a song's has its number in the album
+  (`&track=2`). It's shared with the system's share sheet (`navigator.share`), with the title as its text and the
+  artwork's image as a file (if the sheet shares files, and the image is made in time - a browser opens the sheet only
+  so long after the click): a message's link preview is Plunk's page's - the hash isn't sent to the server, so no
+  album has a card of its own - and the title and the artwork must be the message's. The page's card (`og:` tags in
+  `static/index.html`, and `static/plunk-card.png`) is Plunk's logo. Where there's no share sheet, the title and the
+  link are copied. Opening a share link loads the file into the library (`Plunk.loadShared` - not again, if the library
+  has an album of its URL) and shows its album - a song's shows the song, and a notice that plays it. The file's host
+  must serve it with CORS (GitHub's raw files and Pages do). An album without a URL has no share link - its album would
+  have to be in the link.
 - The album model's "unwritten" (the songs that an album whose writing was interrupted has yet to have) is the old
   writing engine's. Nothing reads it or writes it now - it's in the model so that an album file that has it stays
   valid, and an album's website leaves it out.

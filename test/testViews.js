@@ -27,7 +27,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         originals,
         'appURL': 'https://craigahobbs.github.io/plunk/',
         params,
-        'state': {'notice': null, 'errors': null, 'loaded': null, 'confirm': null, 'albumEdit': false, 'songRename': false,
+        'state': {'notice': null, 'errors': null, 'loaded': null, 'shared': null, 'confirm': null, 'albumEdit': false, 'songRename': false,
             'songsOpen': [], ...state
         },
         'player': {
@@ -45,7 +45,7 @@ function mockApp({albums = [], isSite = false, params = {}, state = {}, player =
         ...Object.fromEntries(
             [
                 'setState', 'onInput', 'onSpeak', 'onPlayAll', 'onLoad', 'onSongSave', 'onDelete', 'onSave', 'onAlbumSave', 'onSite',
-                'onSeek', 'onErrors', 'onOriginal', 'onHref'
+                'onSeek', 'onErrors', 'onOriginal', 'onHref', 'onShare'
             ].map((name) => [name, record(name)])
         )
     };
@@ -158,6 +158,15 @@ test('noticeElements, loadElements', () => {
     assert.deepEqual(classTexts(noticeElements(loaded), 'notice'), ['Loaded the song Four.']);
     loaded.state.notice = null;
     assert.deepEqual(noticeElements(loaded), []);
+
+    // The notice of a song that was shared plays it
+    loaded.calls.length = 0;
+    const [three] = album.songs;
+    Object.assign(loaded.state, {'notice': 'Three was shared with you.', 'loaded': null, 'shared': three});
+    const sharedNotice = noticeElements(loaded);
+    assert.deepEqual(classTexts(sharedNotice, 'notice'), ['Three was shared with you. Play']);
+    click(sharedNotice, 'button button-small', 'Play');
+    assert.deepEqual(loaded.calls, [['player.play', three]]);
 
     // The "Load" button - a file input, and its label
     app.calls.length = 0;
@@ -446,11 +455,11 @@ test('albumElements, a user album', () => {
     // The album can be edited, saved, downloaded as a website, and deleted
     const app = mockApp({'albums': [album], params, 'state': {'notice': 'A notice'}});
     const elements = albumElements(app, 1);
-    assert.deepEqual(classTexts(elements, 'album-actions'), ['EditSaveDownload websiteDelete']);
+    assert.deepEqual(classTexts(elements, 'album-actions'), ['EditDownloadDownload websiteDelete']);
     assert.deepEqual(classTexts(elements, 'written'), ['Written by gemma3:4b from a promptShow prompt']);
     assert.deepEqual(classTexts(elements, 'notice'), ['A notice']);
     const userAlbum = app.library.albums[1].album;
-    for (const text of ['Edit', 'Save', 'Delete']) {
+    for (const text of ['Edit', 'Download', 'Delete']) {
         click(elements, 'button button-small', text);
     }
     assert.deepEqual(app.calls, [['setState', {'albumEdit': true}], ['onSave', userAlbum], ['setState', {'confirm': userAlbum}]]);
@@ -461,7 +470,7 @@ test('albumElements, a user album', () => {
     // An album that has no songs and no notes - and that no model wrote
     const empty = mockApp({'albums': [{'title': 'Empty', 'notes': '', 'songs': []}], params});
     const emptyElements = albumElements(empty, 1);
-    assert.equal(elementsText(emptyElements), 'CloseEmpty0 songsEditSaveDownload websiteDeleteThe album has no songs.');
+    assert.equal(elementsText(emptyElements), 'CloseEmpty0 songsEditDownloadDownload websiteDeleteThe album has no songs.');
     assert.equal(findElements(emptyElements, 'class', 'speak').length, 0);
     assert.equal(findElements(emptyElements, 'class', 'written').length, 0);
 
@@ -469,7 +478,7 @@ test('albumElements, a user album', () => {
     const confirm = mockApp({'albums': [album], params});
     confirm.state.confirm = confirm.library.albums[1].album;
     const confirmElements = albumElements(confirm, 1);
-    assert.deepEqual(classTexts(confirmElements, 'album-actions'), ['EditSaveDownload websiteDelete the album and its songs?YesNo']);
+    assert.deepEqual(classTexts(confirmElements, 'album-actions'), ['EditDownloadDownload websiteDelete the album and its songs?YesNo']);
     click(confirmElements, 'button button-small', 'Yes');
     click(confirmElements, 'button button-small', 'No');
     assert.deepEqual(confirm.calls, [['onDelete', true], ['onDelete', false]]);
@@ -500,9 +509,9 @@ test('albumElements, a user song', () => {
     const app = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 3}});
     const [, , , {'song': four}] = app.library.songs;
     const elements = albumElements(app, 1);
-    assert.deepEqual(classTexts(elements, 'song-details'), ['About FourWritten by gemma3:4b from a promptShow promptRenameSaveDelete']);
+    assert.deepEqual(classTexts(elements, 'song-details'), ['About FourWritten by gemma3:4b from a promptShow promptRenameDownloadDelete']);
     assert.equal(findElements(elements, 'class', 'artwork song-artwork').length, 1);
-    for (const text of ['Rename', 'Save', 'Delete']) {
+    for (const text of ['Rename', 'Download', 'Delete']) {
         click(findElements(elements, 'class', 'song-details'), 'button button-small', text);
     }
     findElements(elements, 'class', 'speak')[1].on.click();
@@ -512,7 +521,15 @@ test('albumElements, a user song', () => {
 
     // A song that no model wrote has nothing to show but what can be done with it
     const plain = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 2}});
-    assert.deepEqual(classTexts(albumElements(plain, 1), 'song-details'), ['RenameSaveDelete']);
+    assert.deepEqual(classTexts(albumElements(plain, 1), 'song-details'), ['RenameDownloadDelete']);
+
+    // A song whose album's file is published can be shared
+    const sharedAlbum = {...album, 'url': 'https://example.com/album.md'};
+    const shared = mockApp({'albums': [sharedAlbum], 'params': {'view': 'album', 'album': 1, 'song': 2}});
+    const sharedElements = albumElements(shared, 1);
+    assert.deepEqual(classTexts(sharedElements, 'song-details'), ['ShareRenameDownloadDelete']);
+    click(findElements(sharedElements, 'class', 'song-details'), 'button button-small', 'Share');
+    assert.deepEqual(shared.calls, [['onShare', shared.library.albums[1].album, shared.library.songs[2].song]]);
 
     // The song's title is being edited - what's typed is kept
     const rename = mockApp({'albums': [album], 'params': {'view': 'album', 'album': 1, 'song': 2}, 'state': {'songRename': true}});
@@ -638,6 +655,17 @@ test('playingElements', () => {
     assert.deepEqual(classHrefs(elements, 'now-album-link'), ['#album=0&view=album']);
     assert.deepEqual(classTexts(elements, 'player-time'), ['0:05 / 0:08']);
     assert.deepEqual(classTexts(elements, 'now-notes'), ['A description']);
+
+    // A song whose album's file is published is shared - but not an album's website's
+    assert.deepEqual(classTexts(elements, 'button button-small').includes('Share'), false);
+    const sharedAlbum = app.library.albums[0].album;
+    sharedAlbum.url = 'https://example.com/originals.md';
+    const shareElements = playingElements(app);
+    click(shareElements, 'button button-small', 'Share');
+    assert.deepEqual(app.calls, [['onShare', sharedAlbum, songs[1]]]);
+    assert.deepEqual(classTexts(playingElements({...app, 'isSite': true}), 'button button-small').includes('Share'), false);
+    delete sharedAlbum.url;
+    app.calls.length = 0;
 
     // Up next - each queued song plays now, moves, and is removed - and the songs played last, the last first
     assert.deepEqual(classTexts(elements, 'up-title'), ['Three', 'Four', 'One', 'Four', 'One']);

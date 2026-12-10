@@ -621,7 +621,7 @@ test('Plunk, load and save', async () => {
 
     // Save an album, and a song - a file is downloaded
     await setHash(window, '#view=album&album=2&song=3');
-    clickText(document, '.album-actions .button', 'Save');
+    clickText(document, '.album-actions .button', 'Download');
     assert.deepEqual(window.downloaded, [['my-songs.json', `blob:${window.blobs.length}`]]);
     assert.equal(window.blobs.at(-1).type, 'application/json');
     assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), app.library.albums[2].album);
@@ -629,7 +629,7 @@ test('Plunk, load and save', async () => {
     assert.equal(window.timeouts.length, 1);
     window.timeouts[0][0]();
     assert.deepEqual(window.revoked, [`blob:${window.blobs.length}`]);
-    clickText(document, '.song-details .button', 'Save');
+    clickText(document, '.song-details .button', 'Download');
     assert.equal(window.downloaded[1][0], 'four.json');
     assert.deepEqual(JSON.parse(await window.blobs.at(-1).text()), app.library.songs[3].song);
 
@@ -803,6 +803,71 @@ test('Plunk, a shared album', async () => {
 });
 
 
+test('Plunk, a shared song', async () => {
+    // A song of an album whose file is published has its "Share" - its share link has its number in the album
+    const shared = {...testAlbum('Shared', 'One', 'Two'), 'url': 'https://example.com/shared.md'};
+    const link = '#track=2&url=https%3A%2F%2Fexample.com%2Fshared.md';
+    const clipboard = [];
+    const {app, document} = await mockApp({'hash': '#view=album&album=0&song=1', 'albums': [shared], clipboard});
+    clickText(document, '.song-details .button', 'Share');
+    await settled();
+    assert.deepEqual(clipboard, [`\u201cTwo\u201d from Shared - ${app.appURL}${link}`]);
+    assert.equal(
+        selectText(document, '.notice'),
+        'Copied the share link of the song Two - whoever opens it has its album in their library.'
+    );
+
+    // The share sheet shares its title and its link
+    const sheets = [];
+    const share = (data) => {
+        sheets.push(data);
+        return Promise.resolve();
+    };
+    const sheet = await mockApp({'hash': '#view=album&album=0&song=1', 'albums': [shared], share});
+    clickText(sheet.document, '.song-details .button', 'Share');
+    await settled();
+    assert.deepEqual(sheets, [{'title': 'Two', 'text': '\u201cTwo\u201d from Shared', 'url': `${sheet.app.appURL}${link}`}]);
+
+    // A share sheet that shares an image shares the artwork's, with the link in its text
+    sheets.length = 0;
+    const canShare = [];
+    Object.defineProperty(sheet.window.navigator, 'canShare', {'value': (data) => canShare.push(data) && canShare.length === 1});
+    const pngBytes = [137, 80, 78, 71];
+    sheet.app.artworkPNG = () => Promise.resolve(`data:image/png;base64,${btoa(String.fromCharCode(...pngBytes))}`);
+    clickText(sheet.document, '.song-details .button', 'Share');
+    await settled();
+    assert.equal(sheets.length, 1);
+    const [{files, text}] = sheets;
+    assert.equal(text, `\u201cTwo\u201d from Shared\n${sheet.app.appURL}${link}`);
+    assert.deepEqual(files.map((file) => [file.name, file.type]), [['two.png', 'image/png']]);
+    assert.deepEqual([...new Uint8Array(await files[0].arrayBuffer())], pngBytes);
+
+    // ... unless it can't share the image, or the image isn't made, or isn't made in time
+    const unshared = async (artworkPNG) => {
+        sheets.length = 0;
+        sheet.app.artworkPNG = artworkPNG;
+        clickText(sheet.document, '.album-actions .button', 'Share');
+        await settled();
+        sheet.window.timeouts.at(-1)[0]();
+        await settled();
+        return sheets.map((data) => Object.keys(data));
+    };
+    const pngURL = `data:image/png;base64,${btoa(String.fromCharCode(...pngBytes))}`;
+    assert.deepEqual(await unshared(() => Promise.resolve(pngURL)), [['title', 'text', 'url']]);
+    assert.deepEqual(await unshared(() => Promise.resolve(null)), [['title', 'text', 'url']]);
+    assert.deepEqual(await unshared(() => new Promise(() => {
+        // The image is never made
+    })), [['title', 'text', 'url']]);
+    assert.deepEqual(sheets[0].text, 'Shared');
+
+    // An artwork's image is made once
+    const images = await mockApp();
+    const artwork = testArtwork();
+    assert.equal(images.app.artworkPNG(artwork), images.app.artworkPNG(structuredClone(artwork)));
+    assert.equal(await images.app.artworkPNG(artwork), null);
+});
+
+
 test('Plunk, a share link', async () => {
     // A share link's album - Song Markdown or JSON - is loaded into the library, and its album is shown. Its URL is the
     // album's, so that it's shared as it was.
@@ -832,6 +897,32 @@ test('Plunk, a share link', async () => {
     await settled();
     assert.equal(window.location.hash, '#album=0&view=album');
     assert.equal(app.library.albums.length, 2);
+
+    // A song's share link shows its album's view with the song, and its notice plays it
+    await setHash(window, '#url=https%3A%2F%2Fexample.com%2Fb.json&track=1');
+    await settled();
+    assert.equal(window.location.hash, '#album=1&song=1&view=album');
+    assert.equal(selectText(document, '.notice'), '\u201cTwo\u201d was shared with you - its album is in your library. Play');
+    assert.equal(document.querySelectorAll('.song-details').length, 1);
+    clickText(document, '.notice .button', 'Play');
+    await settled();
+    assert.equal(app.player.song, app.library.songs[1].song);
+    app.player.stop();
+
+    // ... the notice is gone when another notice is shown, or the view is left
+    app.notify('Another notice');
+    assert.equal(selectText(document, '.notice'), 'Another notice');
+    await setHash(window, '#url=https%3A%2F%2Fexample.com%2Fa.md&track=1');
+    await settled();
+    assert.equal(window.location.hash, '#album=0&song=0&view=album');
+    await setHash(window, '#view=library');
+    assert.equal(selectText(document, '.notice'), null);
+
+    // A song's share link whose song the album doesn't have shows the album
+    await setHash(window, '#url=https%3A%2F%2Fexample.com%2Fa.md&track=5');
+    await settled();
+    assert.equal(window.location.hash, '#album=0&view=album');
+    assert.equal(selectText(document, '.notice'), null);
 
     // A share link whose file can't be loaded, or isn't an album, or isn't valid - or that isn't a web address
     const notices = [];

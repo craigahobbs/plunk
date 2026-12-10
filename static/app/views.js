@@ -189,7 +189,8 @@ function loadedElements(app) {
 /**
  * Create the element models of a view's notice, if there is one. The notice of a file (or a reply) that isn't valid has
  * "Copy Errors" - its errors are copied, for the model that wrote it to correct. The notice of what was loaded says
- * where it is - a song is added to an album - and has its "Play" and "Open album".
+ * where it is - a song is added to an album - and has its "Play" and "Open album". The notice of a song that was shared
+ * has its "Play".
  *
  * @param {module:app/app.Plunk} app - The application
  * @returns {Object[]}
@@ -203,7 +204,11 @@ export function noticeElements(app) {
                 {'text': ' '},
                 buttonElements('Copy Errors', 'button button-small', () => app.onErrors())
             ] : null,
-            loadedElements(app)
+            loadedElements(app),
+            app.state.shared !== null ? [
+                {'text': ' '},
+                buttonElements('Play', 'button button-small', () => app.player.play(app.state.shared))
+            ] : null
         ]} : null,
 
         // The user's albums can't be stored - it's said for as long as they can't
@@ -529,7 +534,7 @@ export function libraryElements(app) {
 // Create the element models of a song's details - its artwork, its description (which can be read aloud), how it was
 // written, and what can be done with it
 function songDetailElements(app, entry) {
-    const {song, builtin} = entry;
+    const {song, album, builtin} = entry;
     const {state} = app;
     const elements = [];
     if ('artwork' in song) {
@@ -546,7 +551,7 @@ function songDetailElements(app, entry) {
         return elements;
     }
 
-    // One of the user's songs can be renamed, saved to a file, and deleted
+    // One of the user's songs can be shared (if its album's file is published), renamed, saved to a file, and deleted
     let buttons;
     if (state.songRename) {
         buttons = [
@@ -560,8 +565,9 @@ function songDetailElements(app, entry) {
         buttons = confirmElements(app, 'Delete the song?');
     } else {
         buttons = [
+            'url' in album ? buttonElements('Share', 'button button-small', () => app.onShare(album, song)) : null,
             buttonElements('Rename', 'button button-small', () => app.setState({'songRename': true})),
-            buttonElements('Save', 'button button-small', () => app.onSave(song)),
+            buttonElements('Download', 'button button-small', () => app.onSave(song)),
             buttonElements('Delete', 'button button-small', () => app.setState({'confirm': song}))
         ];
     }
@@ -661,7 +667,7 @@ export function albumElements(app, ixAlbum) {
             'url' in album ? buttonElements('Share', 'button button-small', () => app.onShare(album)) : null,
             ...(isUser ? [
                 buttonElements('Edit', 'button button-small', () => app.setState({'albumEdit': true})),
-                buttonElements('Save', 'button button-small', () => app.onSave(album))
+                buttonElements('Download', 'button button-small', () => app.onSave(album))
             ] : []),
             buttonElements('Download website', 'button button-small', () => app.onSite(album)),
             ...(isUser && state.confirm === album ? confirmElements(app, 'Delete the album and its songs?') : []),
@@ -833,7 +839,7 @@ const playedCount = 5;
 
 /**
  * Create the Now Playing view's element model - the playing song (its artwork, its title and its album, the player's
- * controls and its seek bar, and its description, which can be read aloud), the queue ("Up next" - each queued song
+ * controls and its seek bar, its "Share", and its description, which can be read aloud), the queue ("Up next" - each queued song
  * plays now, and can be moved and removed), and the songs played last ("Recently played")
  *
  * @param {module:app/app.Plunk} app - The application
@@ -902,6 +908,11 @@ export function playingElements(app) {
                     iconElements('next', 'Next', 'control', () => player.next())
                 ]},
                 {'html': 'div', 'attr': {'class': 'now-seek'}, 'elem': seekElements(app, 'player-seek', 'player-time')},
+
+                // The song can be shared, if its album's file is published - an album's website's can't
+                !app.isSite && 'url' in entry.album ? {'html': 'div', 'attr': {'class': 'row'}, 'elem': [
+                    buttonElements('Share', 'button button-small', () => app.onShare(entry.album, song))
+                ]} : null,
                 'description' in song ? {'html': 'p', 'attr': {'class': 'now-notes'}, 'elem': [
                     {'text': song.description},
                     speakElements(app, song, song.title, song.description)
