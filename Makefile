@@ -70,8 +70,8 @@ app: build/npm.build
 	done
 
     # The service worker's files - what the application loads: its files, and its packages' libraries and data (not
-    # their documentation, nor the link card, which a link's preview loads) - and its version, their checksum. A deploy
-    # that changes a file is a new version, which a browser installs.
+    # their documentation) - and its version, their checksum. A deploy that changes a file is a new version, which a
+    # browser installs.
 	cd build/app && \
 		FILES=`find . -type f ! -name sw.js | sed 's|^\./||' | \
 			grep -v -E '^[^/]+/(LICENSE|README\.md|SKILL\.md|package\.json|bin/.*)$$' | sort` && \

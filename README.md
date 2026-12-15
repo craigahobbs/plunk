@@ -1,5 +1,7 @@
 # Plunk
 
+[![Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/badge.svg)](https://craigahobbs.github.io/responsible-maintenance/)
+
 **[Plunk](https://craigahobbs.github.io/plunk/) is a jukebox that writes its own songs.**
 
 - **A player.** Albums of songs - the Plunk Originals, and your own, kept in the browser's local storage and saved to

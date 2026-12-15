@@ -5,7 +5,8 @@ Notes for coding agents working in this repository.
 ## javascript-build
 
 This is a [javascript-build](https://github.com/craigahobbs/javascript-build#readme) package. Read the javascript-build
-skill before running tests, lint, coverage, or changing the Makefile:
+skill before running tests, lint, or coverage, changing the Makefile, adding or upgrading a dependency, optimizing or
+simplifying code, or preparing a release:
 [`../javascript-build/SKILL.md`](../javascript-build/SKILL.md) if that file exists, otherwise
 [the raw source](https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md).
 
@@ -23,6 +24,13 @@ Package-specific targets:
 - `make app` - assemble the deployable static application into `build/app/` (used by gh-pages)
 - `make run` - `make app`, then `python3 -m http.server --directory build/app` (for the user, not for a coding agent -
   it starts a server that never returns)
+
+## Responsible Maintenance
+
+This project follows [Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/): 100% unit test
+coverage, minimal total dependencies, pedantic static analysis, and no unused code. The javascript-build skill says how
+each is carried out here. After a meaningful code change, run its profile-guided optimization loop and then its
+simplification loop.
 
 ## What Plunk is
 
@@ -96,7 +104,7 @@ The application, `static/app/`:
 
 `static/` also has the page (`index.html`), the stylesheet (`app.css`), the data that's fetched (the Plunk Originals,
 `data/originals/*.md` - the style guides are fetched from picosong's package, `picosong/styles.json`), the service
-worker (`sw.js`), the application's manifest (`manifest.webmanifest`), and the icons and the link card's image.
+worker (`sw.js`), the application's manifest (`manifest.webmanifest`), and the icons.
 
 Tests use `node --test`, and are in `test/`, with `windowMock.js` (the media element, workers, object URLs, intervals,
 and the Media Session), `appMock.js` (a jsdom window with them all, a clipboard, and a running application),
@@ -184,7 +192,7 @@ all works offline but a shared album's file (another site's) and the model that 
 - The service worker is a classic script, not a module (a module service worker isn't every browser's), so it has no
   imports. Its test runs it as a module, with a mock `self`.
 - `make app` writes its list of files (`build/app/precache.json` - every published file but the packages'
-  documentation and the link card) and its version (the files' checksum, in place of `sw.js`'s
+  documentation) and its version (the files' checksum, in place of `sw.js`'s
   `const version = 'development';` - a test checks that line). A file that the application loads is listed without
   anything more - one that it doesn't load (documentation) should be excluded there.
 - A deploy that changes a file is a new version, which a browser installs beside the version that controls the page.
