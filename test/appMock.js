@@ -64,7 +64,7 @@ function mockAppWindow({
     window.OfflineAudioContext = MockOfflineAudioContext;
     window.AudioContext = MockAudioContext;
     window.Image = class {
-        // eslint-disable-next-line accessor-pairs
+        // simple-lint-disable-next-line accessor-pairs
         set src(value) {
             this.url = value;
             queueMicrotask(() => this.onerror());

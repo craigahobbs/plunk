@@ -73,7 +73,7 @@ test('artworkImage', async () => {
         const window = {
             calls,
             'Image': class {
-                // eslint-disable-next-line accessor-pairs
+                // simple-lint-disable-next-line accessor-pairs
                 set src(value) {
                     calls.push(['src', value.slice(0, 60)]);
                     queueMicrotask(() => (canLoad ? this.onload() : this.onerror()));
