@@ -202,6 +202,9 @@ all works offline but a shared album's file (another site's) and the model that 
   control (`skipWaiting`) and reloads the page - a page never has one version's files and another's (the application's
   modules and the libraries' lazy imports must match). A page that's shown again looks for a new version.
 - An album's website doesn't register it - its files are Plunk's, from another origin.
+- The manifest has no `id` - an ID is resolved against the site's origin, so `./` would be every craigahobbs.github.io
+  application's (MarkdownUp's and SageRoad's, too), and installing one would replace another: Plunk's ID is its start
+  URL.
 - On iOS, the installed application (a home screen's) has storage of its own - not Safari's library.
 - `static/` has no list of files, so served as it is, the service worker isn't installed - `make run` serves the
   built application, which has one.

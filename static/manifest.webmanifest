@@ -2,7 +2,6 @@
     "name": "Plunk",
     "short_name": "Plunk",
     "description": "A jukebox that writes its own songs",
-    "id": "./",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
