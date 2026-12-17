@@ -24,6 +24,8 @@ Package-specific targets:
 - `make app` - assemble the deployable static application into `build/app/` (used by gh-pages)
 - `make run` - `make app`, then `python3 -m http.server --directory build/app` (for the user, not for a coding agent -
   it starts a server that never returns)
+- `make icons` (javascript-build's, `USE_ICONS`) - render the icon, `static/favicon.svg`, into its PNG files
+  (`static/*.png`: the favicon's fallback, the home screen's, and the manifest's) - after changing the icon
 
 ## Responsible Maintenance
 

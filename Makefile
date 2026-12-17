@@ -19,6 +19,11 @@ $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/jsdoc.json))
 GHPAGES_SRC := build/app/
 
 
+# The icon's PNGs (make icons) - published sites link the icon, static/favicon.svg
+USE_ICONS := 1
+ICONS_SVG := static/favicon.svg
+
+
 # Include javascript-build
 USE_JSDOM := 1
 include Makefile.base
