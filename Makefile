@@ -29,10 +29,6 @@ USE_JSDOM := 1
 include Makefile.base
 
 
-# The maintainer's own packages are exempt from the minimum release age
-RELEASE_AGE_EXCLUDE := bare-script picosong picovox
-
-
 # The application is static/ - there is no lib/. It's what's linted, covered, and documented.
 LINT_ARGS := static/ test/
 C8_ARGS := --100 --all --allowExternal --src static/ --src test/
