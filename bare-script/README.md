@@ -2,6 +2,7 @@
 
 [![npm](https://img.shields.io/npm/v/bare-script)](https://www.npmjs.com/package/bare-script)
 [![GitHub](https://img.shields.io/github/license/craigahobbs/bare-script)](https://github.com/craigahobbs/bare-script/blob/main/LICENSE)
+[![Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/badge.svg)](https://craigahobbs.github.io/responsible-maintenance/)
 
 [BareScript](https://craigahobbs.github.io/bare-script/language/)
 is a simple, lightweight, and portable programming language. Its Pythonic syntax is influenced by
@@ -77,6 +78,24 @@ This outputs:
 ```
 10 times 2 is 20
 ```
+
+
+### Compiled Execution
+
+Script functions that execute more than once, or that loop, are compiled to JavaScript. Where code
+generation is not allowed (a Content Security Policy without `unsafe-eval`), scripts are interpreted
+instead. The results are the same either way.
+
+To interpret a script, set the
+[compile option](https://craigahobbs.github.io/bare-script/module-lib_options.html#~ExecuteScriptOptions)
+to `false`. For example:
+
+```javascript
+executeScript(script, {globals, 'compile': false});
+```
+
+A script model must not be modified after it is first executed, since its functions may already be
+compiled. Likewise, set any library function overrides in the globals before executing the script.
 
 
 ## The BareScript Library
@@ -253,6 +272,13 @@ function read non-URL paths from the local file system.
 [systemFetch](https://craigahobbs.github.io/bare-script/library/#var.vGroup='system'&systemfetch)
 calls with a non-URL path and a request body write the body to the path.
 
+To interpret scripts rather than [compile](#compiled-execution) them, set the `BARESCRIPT_COMPILE`
+environment variable to `off`:
+
+```
+BARESCRIPT_COMPILE=off bare script.bare
+```
+
 
 ## MarkdownUp, a Markdown Viewer with BareScript
 
@@ -353,8 +379,3 @@ into an assistant's context alongside `SKILL.md`:
 ## Development
 
 This package is developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme).
-It was started using [javascript-template](https://github.com/craigahobbs/javascript-template#readme) as follows:
-
-```
-template-specialize javascript-template/template/ bare-script/ -k package bare-script -k name 'Craig A. Hobbs' -k email 'craigahobbs@gmail.com' -k github 'craigahobbs' -k noapp 1
-```
