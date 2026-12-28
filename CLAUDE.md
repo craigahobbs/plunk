@@ -16,7 +16,7 @@ Local Makefile overrides - the package has no `lib/`: the application is `static
 - `USE_JSDOM` - jsdom is a development dependency
 - `commit` also depends on `app`
 - `LINT_ARGS` - `static/` and `test/` are linted
-- `C8_ARGS` - `static/` and `test/` are covered
+- `COVER_ARGS` - `static/` and `test/` are covered
 - `JSDOC_ARGS` - the documentation that's built (it isn't published) is the application's modules'
 
 Package-specific targets:

@@ -31,7 +31,8 @@ include Makefile.base
 
 # The application is static/ - there is no lib/. It's what's linted, covered, and documented.
 LINT_ARGS := static/ test/
-C8_ARGS := --100 --all --allowExternal --src static/ --src test/
+COVER_ARGS := --test-coverage-include='static/**' --test-coverage-include='test/**' \
+	--test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
 JSDOC_ARGS := -c jsdoc.json -r README.md static/app/
 
 

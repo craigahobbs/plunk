@@ -124,6 +124,26 @@ test('Output', async () => {
     refused.hold('music');
     await settled();
     assert.deepEqual(refused.context.calls, ['resume', 'resume']);
+
+    // An audio context whose calls fail (the browser broke it) is let go, held, and created again as any other
+    const brokenWindow = outputWindow();
+    const broken = new Output(brokenWindow);
+    broken.hold('music');
+    const {'context': brokenContext} = broken;
+    const calls = [];
+    for (const name of ['suspend', 'resume', 'close']) {
+        brokenContext[name] = () => {
+            calls.push(name);
+            return Promise.reject(new Error('Broken'));
+        };
+    }
+    broken.release('music');
+    broken.hold('music');
+    brokenContext.state = 'interrupted';
+    broken.hold('music');
+    await settled();
+    assert.deepEqual(calls, ['suspend', 'resume', 'close']);
+    assert.equal(brokenWindow.contexts.length, 2);
 });
 
 

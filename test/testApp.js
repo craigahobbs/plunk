@@ -368,7 +368,12 @@ test('Plunk, the player', async () => {
     await settled();
     assert.deepEqual(app.params, {'genre': 'jazz', 'view': 'library'});
     clickText(document, '.button', 'Play All');
-    assert.deepEqual([player.song.title, ...player.queue.map((queued) => queued.title)], ['Two']);
+    assert.deepEqual([player.song.title, player.queue], ['Two', []]);
+
+    // The player's state is stored when the page is left
+    window.localStorage.removeItem('plunk.player');
+    window.dispatchEvent(new window.Event('pagehide'));
+    assert.deepEqual(JSON.parse(window.localStorage.getItem('plunk.player')).song, [1, 'Two']);
 });
 
 
