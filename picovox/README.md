@@ -209,7 +209,7 @@ digit by digit, 555-0142 as "five five five, oh one four two"), units after a nu
 "1/4 in." as "one quarter of an inch", its period not ending the sentence; a recipe's "C" or "c" as cups where it can't
 be degrees - after a fraction, "1/2 C butter" as "one half cup butter", or after a whole number to 12 before an
 ingredient, "2 C flour" - not "180 C" or "20 C in the shade"), common symbols (&,
-+, =, ×), common abbreviations, ellipses, and Roman numerals (Chapter IV, World War II) are spoken as words, and
++, =, ×), common abbreviations, ellipses, and Roman numerals (Chapter IV, World War II, Henry VIII) are spoken as words, and
 a dash (an em or en dash, a hyphen with spaces around it, or a double hyphen) and an aside's parentheses pause as a
 comma does - a comma's pause at most 0.3 seconds. A title before a name is its word (Sen. Reid, Gov., Rep., Sgt.).
 A web or file name is said with its marks (example.com as "example dot com", an e-mail address's "at", a path's
@@ -885,6 +885,7 @@ PYTHONPATH=train/src build/venv-train/bin/python -B -m picovox_train.context tra
 PYTHONPATH=train/src build/venv-train/bin/python -B -m picovox_train.context folds build/train/context/folds --labels build/train/context/labels.json
 PYTHONPATH=train/src build/venv-train/bin/python -B -m picovox_train.context export --g2p build/train/context/g2p.pt --context build/train/context/context.pt
 node tools/heteronyms.js                                                            # the regression set (exit 1 below the gate)
+PYTHONPATH=train/src build/venv-train/bin/python -B -m picovox_train.unseen report   # the wrong words per 1,000 of two texts nobody labeled
 ```
 
 (`tag` and `train-context` take `-j`, their worker processes - the results are the same for any count.
